@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.wcbn_member_track(uuid), public.wcbn_assert_lesson_unlocked(uuid, uuid) FROM authenticated;

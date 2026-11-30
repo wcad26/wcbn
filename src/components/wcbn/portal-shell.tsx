@@ -10,6 +10,7 @@ import {
   CircleDollarSign,
   ClipboardCheck,
   FileText,
+  GraduationCap,
   LogOut,
   Menu,
   Newspaper,
@@ -35,6 +36,7 @@ const memberLinks = [
   { section: "Core", label: "My business", to: "/portal/business", icon: BriefcaseBusiness },
   { section: "Core", label: "Jobs & Hiring", to: "/portal/jobs", icon: Briefcase },
   { section: "Core", label: "Annual Impact", to: "/portal/impact", icon: FileText },
+  { section: "Core", label: "Learning", to: "/portal/learning", icon: GraduationCap },
   { section: "Gatherings", label: "Events & Sessions", to: "/portal/events", icon: CalendarDays },
   { section: "Gatherings", label: "News & Updates", to: "/portal/news", icon: Newspaper },
   { section: "Account", label: "Finance & Invoices", to: "/portal/contributions", icon: CircleDollarSign },
@@ -50,6 +52,7 @@ const adminLinks = [
   { section: "Operations", label: "Finance & Invoices", to: "/admin/contributions", icon: CircleDollarSign },
   { section: "Operations", label: "Events", to: "/admin/events", icon: CalendarDays },
   { section: "Operations", label: "News", to: "/admin/news", icon: Newspaper },
+  { section: "Operations", label: "Learning", to: "/admin/learning", icon: GraduationCap },
   { section: "Operations", label: "Settings", to: "/admin/settings", icon: Settings2 },
 ] as const;
 
@@ -438,6 +441,17 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
               >
                 <Target className="size-5" />
                 <span>Impact</span>
+              </Link>
+
+              {/* 5. Learning */}
+              <Link
+                to="/portal/learning"
+                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
+                  path.startsWith("/portal/learning") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <GraduationCap className="size-5" />
+                <span>Learning</span>
               </Link>
 
             </>

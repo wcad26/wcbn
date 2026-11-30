@@ -13,3 +13,8 @@
 - A category's track comes from `wcbn_membership_categories.applicant_type` (`business` → entrepreneur, `professional` → investor, `mentor` → mentor); read it through `getCategoryTrack` / `isMentorCategory` in `src/lib/fees.ts`, never from a form answer. Why: the form, fee and admission path all hang off the chosen category.
 - Mentor categories carry no fee: they submit through the `wcbn_submit_mentor_application` RPC (no invoice) and stay `submitted` until leadership validates in `/admin/applications`. Paid tracks activate through `wcbn_confirm_payment`. Why: mentors must never be auto-activated.
 - `wcbn_applications` has no `category_id` column; the chosen category is `applicant_data.category_id` (mirrored to `wcbn_members.category_id` on submission).
+
+## WCBN learning
+- Course content is never uploaded: lessons store the YouTube / Drive / Docs link and `resolveContent` in `src/lib/learning.ts` turns it into the in-portal player address. Why: media stays on third-party hosts but plays inside the app; add a new host there, not in a page.
+- Lesson completion is written only by the `wcbn_complete_lesson` and `wcbn_submit_quiz` RPCs (members have no write policy on `wcbn_lesson_progress`), and quiz answers are read only through `wcbn_get_quiz`. Why: completion, the in-order rule and quiz marking must not be forgeable from the browser.
+- Who may take a course is decided by `wcbn_can_access_course` (published + member's track in `audience`, or a row in `wcbn_course_assignments`); `wcbn_member_track` mirrors `getCategoryTrack`, so change both together.

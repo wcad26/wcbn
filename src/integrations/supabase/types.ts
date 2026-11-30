@@ -3585,6 +3585,143 @@ export type Database = {
           },
         ]
       }
+      wcbn_course_assignments: {
+        Row: {
+          assigned_by: string | null
+          course_id: string
+          created_at: string
+          id: string
+          member_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_course_assignments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wcbn_course_assignments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wcbn_course_lessons: {
+        Row: {
+          allow_download: boolean
+          content_url: string | null
+          course_id: string
+          created_at: string
+          duration_minutes: number | null
+          id: string
+          lesson_type: string
+          pass_percent: number
+          position: number
+          summary: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          allow_download?: boolean
+          content_url?: string | null
+          course_id: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          lesson_type?: string
+          pass_percent?: number
+          position?: number
+          summary?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          allow_download?: boolean
+          content_url?: string | null
+          course_id?: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          lesson_type?: string
+          pass_percent?: number
+          position?: number
+          summary?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wcbn_courses: {
+        Row: {
+          audience: string[]
+          cover_image_url: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          level: string
+          sequential: boolean
+          status: string
+          summary: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audience?: string[]
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          level?: string
+          sequential?: boolean
+          status?: string
+          summary?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: string[]
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          level?: string
+          sequential?: boolean
+          status?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       wcbn_criteria: {
         Row: {
           applies_to: string
@@ -4118,6 +4255,70 @@ export type Database = {
           },
         ]
       }
+      wcbn_lesson_progress: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          id: string
+          last_attempt_at: string | null
+          lesson_id: string
+          member_id: string
+          quiz_passed: boolean | null
+          quiz_score: number | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          last_attempt_at?: string | null
+          lesson_id: string
+          member_id: string
+          quiz_passed?: boolean | null
+          quiz_score?: number | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          last_attempt_at?: string | null
+          lesson_id?: string
+          member_id?: string
+          quiz_passed?: boolean | null
+          quiz_score?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_lesson_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wcbn_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wcbn_lesson_progress_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wcbn_member_documents: {
         Row: {
           created_at: string
@@ -4477,6 +4678,47 @@ export type Database = {
         }
         Relationships: []
       }
+      wcbn_quiz_questions: {
+        Row: {
+          correct_index: number
+          created_at: string
+          explanation: string | null
+          id: string
+          lesson_id: string
+          options: Json
+          position: number
+          prompt: string
+        }
+        Insert: {
+          correct_index?: number
+          created_at?: string
+          explanation?: string | null
+          id?: string
+          lesson_id: string
+          options?: Json
+          position?: number
+          prompt: string
+        }
+        Update: {
+          correct_index?: number
+          created_at?: string
+          explanation?: string | null
+          id?: string
+          lesson_id?: string
+          options?: Json
+          position?: number
+          prompt?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_quiz_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wcbn_roles: {
         Row: {
           created_at: string
@@ -4759,6 +5001,12 @@ export type Database = {
         Returns: boolean
       }
       wcbn_accept_covenant: { Args: never; Returns: string }
+      wcbn_assert_lesson_unlocked: {
+        Args: { _lesson_id: string; _member_id: string }
+        Returns: undefined
+      }
+      wcbn_can_access_course: { Args: { _course_id: string }; Returns: boolean }
+      wcbn_complete_lesson: { Args: { _lesson_id: string }; Returns: string }
       wcbn_confirm_payment: {
         Args: {
           _amount?: number
@@ -4778,10 +5026,13 @@ export type Database = {
         }
         Returns: string
       }
+      wcbn_get_quiz: { Args: { _lesson_id: string }; Returns: Json }
       wcbn_has_permission: {
         Args: { _permission: string; _user_id: string }
         Returns: boolean
       }
+      wcbn_member_track: { Args: { _member_id: string }; Returns: string }
+      wcbn_my_member_id: { Args: never; Returns: string }
       wcbn_submit_application: {
         Args: { _application_id: string }
         Returns: string
@@ -4789,6 +5040,10 @@ export type Database = {
       wcbn_submit_mentor_application: {
         Args: { _application_id: string }
         Returns: string
+      }
+      wcbn_submit_quiz: {
+        Args: { _answers: Json; _lesson_id: string }
+        Returns: Json
       }
     }
     Enums: {

@@ -47,10 +47,14 @@ import { Route as PortalEventsRouteImport } from './routes/portal.events'
 import { Route as PortalJobsRouteImport } from './routes/portal.jobs'
 import { Route as PortalNewsRouteImport } from './routes/portal.news'
 import { Route as PortalProfileRouteImport } from './routes/portal.profile'
+import { Route as AdminLearningIndexRouteImport } from './routes/admin.learning.index'
+import { Route as AdminLearningCourseIdRouteImport } from './routes/admin.learning.$courseId'
 import { Route as PortalEventsSlugRouteImport } from './routes/portal.events.$slug'
 import { Route as PortalImpactIndexRouteImport } from './routes/portal.impact.index'
 import { Route as PortalImpactCommitmentRouteImport } from './routes/portal.impact.commitment'
 import { Route as PortalImpactReviewRouteImport } from './routes/portal.impact.review'
+import { Route as PortalLearningIndexRouteImport } from './routes/portal.learning.index'
+import { Route as PortalLearningCourseIdRouteImport } from './routes/portal.learning.$courseId'
 import { Route as PortalNewsSlugRouteImport } from './routes/portal.news.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -243,6 +247,16 @@ const PortalProfileRoute = PortalProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => PortalRoute,
 } as any)
+const AdminLearningIndexRoute = AdminLearningIndexRouteImport.update({
+  id: '/learning/',
+  path: '/learning/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLearningCourseIdRoute = AdminLearningCourseIdRouteImport.update({
+  id: '/learning/$courseId',
+  path: '/learning/$courseId',
+  getParentRoute: () => AdminRoute,
+} as any)
 const PortalEventsSlugRoute = PortalEventsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -261,6 +275,16 @@ const PortalImpactCommitmentRoute = PortalImpactCommitmentRouteImport.update({
 const PortalImpactReviewRoute = PortalImpactReviewRouteImport.update({
   id: '/impact/review',
   path: '/impact/review',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalLearningIndexRoute = PortalLearningIndexRouteImport.update({
+  id: '/learning/',
+  path: '/learning/',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalLearningCourseIdRoute = PortalLearningCourseIdRouteImport.update({
+  id: '/learning/$courseId',
+  path: '/learning/$courseId',
   getParentRoute: () => PortalRoute,
 } as any)
 const PortalNewsSlugRoute = PortalNewsSlugRouteImport.update({
@@ -308,11 +332,15 @@ export interface FileRoutesByFullPath {
   '/portal/profile': typeof PortalProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/portal/': typeof PortalIndexRoute
+  '/admin/learning/$courseId': typeof AdminLearningCourseIdRoute
   '/portal/events/$slug': typeof PortalEventsSlugRoute
   '/portal/impact/commitment': typeof PortalImpactCommitmentRoute
   '/portal/impact/review': typeof PortalImpactReviewRoute
+  '/portal/learning/$courseId': typeof PortalLearningCourseIdRoute
   '/portal/news/$slug': typeof PortalNewsSlugRoute
+  '/admin/learning/': typeof AdminLearningIndexRoute
   '/portal/impact/': typeof PortalImpactIndexRoute
+  '/portal/learning/': typeof PortalLearningIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -351,11 +379,15 @@ export interface FileRoutesByTo {
   '/portal/profile': typeof PortalProfileRoute
   '/admin': typeof AdminIndexRoute
   '/portal': typeof PortalIndexRoute
+  '/admin/learning/$courseId': typeof AdminLearningCourseIdRoute
   '/portal/events/$slug': typeof PortalEventsSlugRoute
   '/portal/impact/commitment': typeof PortalImpactCommitmentRoute
   '/portal/impact/review': typeof PortalImpactReviewRoute
+  '/portal/learning/$courseId': typeof PortalLearningCourseIdRoute
   '/portal/news/$slug': typeof PortalNewsSlugRoute
+  '/admin/learning': typeof AdminLearningIndexRoute
   '/portal/impact': typeof PortalImpactIndexRoute
+  '/portal/learning': typeof PortalLearningIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -397,11 +429,15 @@ export interface FileRoutesById {
   '/portal/profile': typeof PortalProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/portal/': typeof PortalIndexRoute
+  '/admin/learning/$courseId': typeof AdminLearningCourseIdRoute
   '/portal/events/$slug': typeof PortalEventsSlugRoute
   '/portal/impact/commitment': typeof PortalImpactCommitmentRoute
   '/portal/impact/review': typeof PortalImpactReviewRoute
+  '/portal/learning/$courseId': typeof PortalLearningCourseIdRoute
   '/portal/news/$slug': typeof PortalNewsSlugRoute
+  '/admin/learning/': typeof AdminLearningIndexRoute
   '/portal/impact/': typeof PortalImpactIndexRoute
+  '/portal/learning/': typeof PortalLearningIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -444,11 +480,15 @@ export interface FileRouteTypes {
     | '/portal/profile'
     | '/admin/'
     | '/portal/'
+    | '/admin/learning/$courseId'
     | '/portal/events/$slug'
     | '/portal/impact/commitment'
     | '/portal/impact/review'
+    | '/portal/learning/$courseId'
     | '/portal/news/$slug'
+    | '/admin/learning/'
     | '/portal/impact/'
+    | '/portal/learning/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -487,11 +527,15 @@ export interface FileRouteTypes {
     | '/portal/profile'
     | '/admin'
     | '/portal'
+    | '/admin/learning/$courseId'
     | '/portal/events/$slug'
     | '/portal/impact/commitment'
     | '/portal/impact/review'
+    | '/portal/learning/$courseId'
     | '/portal/news/$slug'
+    | '/admin/learning'
     | '/portal/impact'
+    | '/portal/learning'
   id:
     | '__root__'
     | '/'
@@ -532,11 +576,15 @@ export interface FileRouteTypes {
     | '/portal/profile'
     | '/admin/'
     | '/portal/'
+    | '/admin/learning/$courseId'
     | '/portal/events/$slug'
     | '/portal/impact/commitment'
     | '/portal/impact/review'
+    | '/portal/learning/$courseId'
     | '/portal/news/$slug'
+    | '/admin/learning/'
     | '/portal/impact/'
+    | '/portal/learning/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -825,6 +873,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalProfileRouteImport
       parentRoute: typeof PortalRoute
     }
+    '/admin/learning/': {
+      id: '/admin/learning/'
+      path: '/learning'
+      fullPath: '/admin/learning/'
+      preLoaderRoute: typeof AdminLearningIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/learning/$courseId': {
+      id: '/admin/learning/$courseId'
+      path: '/learning/$courseId'
+      fullPath: '/admin/learning/$courseId'
+      preLoaderRoute: typeof AdminLearningCourseIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/portal/events/$slug': {
       id: '/portal/events/$slug'
       path: '/$slug'
@@ -853,6 +915,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalImpactReviewRouteImport
       parentRoute: typeof PortalRoute
     }
+    '/portal/learning/': {
+      id: '/portal/learning/'
+      path: '/learning'
+      fullPath: '/portal/learning/'
+      preLoaderRoute: typeof PortalLearningIndexRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/learning/$courseId': {
+      id: '/portal/learning/$courseId'
+      path: '/learning/$courseId'
+      fullPath: '/portal/learning/$courseId'
+      preLoaderRoute: typeof PortalLearningCourseIdRouteImport
+      parentRoute: typeof PortalRoute
+    }
     '/portal/news/$slug': {
       id: '/portal/news/$slug'
       path: '/$slug'
@@ -876,6 +952,8 @@ interface AdminRouteChildren {
   AdminRolesRoute: typeof AdminRolesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminLearningCourseIdRoute: typeof AdminLearningCourseIdRoute
+  AdminLearningIndexRoute: typeof AdminLearningIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
@@ -891,6 +969,8 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRolesRoute: AdminRolesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminLearningCourseIdRoute: AdminLearningCourseIdRoute,
+  AdminLearningIndexRoute: AdminLearningIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -953,7 +1033,9 @@ interface PortalRouteChildren {
   PortalIndexRoute: typeof PortalIndexRoute
   PortalImpactCommitmentRoute: typeof PortalImpactCommitmentRoute
   PortalImpactReviewRoute: typeof PortalImpactReviewRoute
+  PortalLearningCourseIdRoute: typeof PortalLearningCourseIdRoute
   PortalImpactIndexRoute: typeof PortalImpactIndexRoute
+  PortalLearningIndexRoute: typeof PortalLearningIndexRoute
 }
 
 const PortalRouteChildren: PortalRouteChildren = {
@@ -968,7 +1050,9 @@ const PortalRouteChildren: PortalRouteChildren = {
   PortalIndexRoute: PortalIndexRoute,
   PortalImpactCommitmentRoute: PortalImpactCommitmentRoute,
   PortalImpactReviewRoute: PortalImpactReviewRoute,
+  PortalLearningCourseIdRoute: PortalLearningCourseIdRoute,
   PortalImpactIndexRoute: PortalImpactIndexRoute,
+  PortalLearningIndexRoute: PortalLearningIndexRoute,
 }
 
 const PortalRouteWithChildren =
