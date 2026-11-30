@@ -888,24 +888,22 @@ function ApplicationPage() {
         {/* INVOICE & PAYMENT VIEW (When invoice has already been generated) */}
         {awaitingPayment && firstInvoice && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setEditingPlan(true);
-                  setStep(0);
-                }}
-              >
-                Change Category or Plan
-              </Button>
-            </div>
-
             <InvoiceCard
               invoice={firstInvoice}
               memberName={identity?.fullName}
               bankAccounts={settings?.bank_accounts}
               note={settings?.invoice_note}
+              actions={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditingPlan(true);
+                    setStep(0);
+                  }}
+                >
+                  Change Category or Plan
+                </Button>
+              }
             />
 
             {(firstInvoice.installments_total ?? 1) > 1 && (data?.invoices?.length ?? 0) > 1 && (

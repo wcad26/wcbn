@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Landmark, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/wcbn";
@@ -17,8 +18,8 @@ const STATUS_STYLE: Record<string, string> = {
   partial: "text-primary",
 };
 
-export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank = true }: {
-  invoice: InvoiceRow; memberName?: string | undefined; bankAccounts?: BankAccount[] | undefined; note?: string | null | undefined; showBank?: boolean;
+export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank = true, actions }: {
+  invoice: InvoiceRow; memberName?: string | undefined; bankAccounts?: BankAccount[] | undefined; note?: string | null | undefined; showBank?: boolean; actions?: ReactNode;
 }) {
   const cycle = CYCLES.find((c) => c.value === invoice.billing_cycle);
   const unpaid = Number(invoice.paid_amount) < Number(invoice.amount);
@@ -107,15 +108,17 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
       id={`invoice-card-${invoice.id}`}
       className="wcbn-printable-invoice overflow-hidden rounded-3xl border border-border bg-card shadow-card print:shadow-none"
     >
-      <header className="gradient-brand flex flex-wrap items-start justify-between gap-4 p-6 text-primary-foreground">
-        <div>
+      <header className="gradient-brand p-6 text-primary-foreground">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] opacity-80">WCBN invoice</p>
-          <p className="mt-1 text-xl font-bold">{invoice.invoice_number}</p>
+          <span className={`shrink-0 rounded-full bg-background px-3 py-1 text-xs font-semibold capitalize ${STATUS_STYLE[invoice.status] ?? "text-foreground"}`}>{invoice.status}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-xl font-bold">{invoice.invoice_number}</p>
           {memberName && <p className="mt-1 text-sm opacity-90">Billed to {memberName}</p>}
         </div>
-        <div className="text-right">
           <p className="text-3xl font-bold">{money(Number(invoice.amount), invoice.currency_code)}</p>
-          <span className={`mt-2 inline-block rounded-full bg-background px-3 py-1 text-xs font-semibold capitalize ${STATUS_STYLE[invoice.status] ?? "text-foreground"}`}>{invoice.status}</span>
         </div>
       </header>
       <dl className="grid gap-x-6 gap-y-3 p-6 text-sm sm:grid-cols-2">
@@ -145,7 +148,10 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
       )}
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4 print:hidden">
         <p className="text-xs text-muted-foreground">{note ?? "World Changers Business Network"}</p>
-        <Button size="sm" variant="outline" onClick={handlePrint}><Printer className="size-4" />Print</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <Button size="sm" variant="outline" onClick={handlePrint}><Printer className="size-4" />Print</Button>
+        </div>
       </footer>
     </article>
   );
