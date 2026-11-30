@@ -1731,7 +1731,7 @@ function ApplicationPage() {
 
                         <Field
                           label={isMentor ? "SDGs Aligned with Your Mentorship" : "SDGs Aligned with Your Strategic Investments"}
-                          className="md:col-span-2"
+                          className={showMentorFields ? "md:col-span-2" : ""}
                         >
                           <MultiSelectDropdown
                             placeholder="Select the SDGs you align with"
