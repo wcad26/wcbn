@@ -163,9 +163,6 @@ export function PortalHome() {
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground truncate">
                 Hello, {firstName}
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                Welcome to your WCBN Member Portal. Connect, recruit talent, and track your kingdom enterprise impact.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
