@@ -1321,10 +1321,10 @@ function ApplicationPage() {
             {/* Step Progress Bar */}
             <div className="mb-6">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-foreground">
+                <span className="w-full font-medium text-foreground sm:w-auto">
                   Step {step + 1} of {steps.length}: {steps[step]}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="hidden text-xs text-muted-foreground sm:inline">
                   {selectedCategory && (
                     <span className="hidden sm:inline font-semibold text-primary mr-2">
                       {trackLabel}
