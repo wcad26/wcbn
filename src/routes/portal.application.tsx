@@ -873,7 +873,7 @@ function ApplicationPage() {
       }}
     />
     <MemberPage
-      title="WCBN Membership Onboarding"
+      title="WCBN Registration"
       description={
         verify.isPending
           ? "Confirming your payment…"
