@@ -4723,6 +4723,8 @@ export type Database = {
       is_portal_staff: { Args: { _user_id: string }; Returns: boolean }
       is_principal_super_admin: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin_user: { Args: { _user_id: string }; Returns: boolean }
+      recompute_member_activity: { Args: never; Returns: Json }
+      run_member_activity_now: { Args: never; Returns: Json }
       search_all_donors: {
         Args: { _search?: string }
         Returns: {
