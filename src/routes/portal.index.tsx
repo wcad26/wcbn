@@ -206,13 +206,13 @@ export function PortalHome() {
           </div>
 
           {/* Filter Pills */}
-          <div className="inline-flex rounded-xl bg-muted/60 p-1 text-xs">
+          <div className="flex w-full rounded-xl bg-muted/60 p-1 text-xs sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setEventFilter("upcoming")}
-              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors sm:flex-none ${
                 eventFilter === "upcoming"
-                  ? "bg-card text-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -221,9 +221,9 @@ export function PortalHome() {
             <button
               type="button"
               onClick={() => setEventFilter("today")}
-              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors sm:flex-none ${
                 eventFilter === "today"
-                  ? "bg-card text-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -232,9 +232,9 @@ export function PortalHome() {
             <button
               type="button"
               onClick={() => setEventFilter("past")}
-              className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 font-semibold transition-colors sm:flex-none ${
                 eventFilter === "past"
-                  ? "bg-card text-foreground shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
