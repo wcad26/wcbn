@@ -1781,16 +1781,6 @@ function ApplicationPage() {
                           : "Please verify your registration details below and agree to the WCBN Covenant before proceeding to payment."}
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setStep(1)}
-                      className="text-xs h-8 shrink-0 self-start sm:self-auto"
-                    >
-                      <Pencil className="size-3.5 mr-1.5" />
-                      Edit Details
-                    </Button>
                   </div>
 
                   {missingFormFields.length > 0 && (
@@ -2252,22 +2242,30 @@ function ApplicationPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={save.isPending || submitted}
-                  onClick={() => save.mutate(false)}
-                  className="px-3"
-                >
-                  <Save className="size-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Save Progress</span>
-                  <span className="sm:hidden">Save</span>
-                </Button>
+                {step === 2 ? (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setStep(1)} className="px-3">
+                    <Pencil className="size-4 mr-1" />
+                    Edit Details
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={save.isPending || submitted}
+                    onClick={() => save.mutate(false)}
+                    className="px-3"
+                  >
+                    <Save className="size-4 sm:mr-1" />
+                    <span className="hidden sm:inline">Save Progress</span>
+                    <span className="sm:hidden">Save</span>
+                  </Button>
+                )}
 
                 {step < steps.length - 1 ? (
                   <Button
                     size="sm"
-                    onClick={() => {
+                    disabled={save.isPending}
+                    onClick={async () => {
                       if (step === 0) {
                         if (!categoryId) {
                           toast.error("Please select a membership category to proceed.");
@@ -2286,6 +2284,14 @@ function ApplicationPage() {
                         }
                         if (!agreeCovenant) {
                           toast.error("Please tick the WCBN Covenant Agreement box to proceed to payment.");
+                          return;
+                        }
+                      }
+                      // Every Next saves what has been entered so far, so nothing is lost between steps.
+                      if (!submitted) {
+                        try {
+                          await save.mutateAsync(false);
+                        } catch {
                           return;
                         }
                       }
