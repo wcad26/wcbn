@@ -189,6 +189,18 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
     </div>
   );
 
+  const headerAvatar = identity?.profile?.avatar_url ? (
+    <img
+      src={identity.profile.avatar_url}
+      alt={identity.fullName}
+      className="size-8 sm:size-9 rounded-full object-cover shadow-xs"
+    />
+  ) : (
+    <span className="grid size-8 sm:size-9 place-items-center rounded-full gradient-brand text-xs font-bold text-primary-foreground shadow-xs">
+      {memberInitials}
+    </span>
+  );
+
   const shell = (
     <div className="flex min-h-svh w-full bg-background selection:bg-primary/20">
       {/* ========================================================= */}
@@ -399,25 +411,23 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
               <span>{memberCategory} Track</span>
             </span>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 sm:size-9 rounded-full p-0"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Account details"
-            >
-              {identity?.profile?.avatar_url ? (
-                <img
-                  src={identity.profile.avatar_url}
-                  alt={identity.fullName}
-                  className="size-8 sm:size-9 rounded-full object-cover shadow-xs"
-                />
-              ) : (
-                <span className="grid size-8 sm:size-9 place-items-center rounded-full gradient-brand text-xs font-bold text-primary-foreground shadow-xs">
-                  {memberInitials}
-                </span>
-              )}
-            </Button>
+            {!admin && activated ? (
+              <Button asChild variant="ghost" size="sm" className="size-8 sm:size-9 rounded-full p-0">
+                <Link to="/portal/profile" aria-label="My profile">
+                  {headerAvatar}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="size-8 sm:size-9 rounded-full p-0"
+                onClick={() => setMobileDrawerOpen(true)}
+                aria-label="Account details"
+              >
+                {headerAvatar}
+              </Button>
+            )}
           </div>
         </header>
 
