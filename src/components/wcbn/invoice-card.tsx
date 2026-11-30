@@ -11,10 +11,10 @@ export type InvoiceRow = {
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  paid: "bg-primary/15 text-primary",
-  issued: "bg-accent/20 text-accent-foreground",
-  scheduled: "bg-muted text-muted-foreground",
-  partial: "bg-accent/20 text-accent-foreground",
+  paid: "text-success",
+  issued: "text-primary",
+  scheduled: "text-muted-foreground",
+  partial: "text-primary",
 };
 
 export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank = true }: {
