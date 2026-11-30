@@ -390,8 +390,7 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
           <div className="flex items-center gap-3">
             <Button
               size="icon"
-              variant="outline"
-              className="size-9 rounded-xl lg:hidden text-foreground border-border/80 shadow-xs"
+              className="size-9 rounded-xl lg:hidden bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open menu"
             >
