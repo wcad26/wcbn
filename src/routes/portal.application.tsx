@@ -1959,7 +1959,7 @@ function ApplicationPage() {
                             description: m.hint,
                             note:
                               m.value === "bank_transfer"
-                                ? "Official bank details provided on invoice."
+                                ? ""
                                 : "Instant in-app payment initiation.",
                             icon: m.icon,
                           }))}
@@ -2195,7 +2195,7 @@ function ApplicationPage() {
                         <div>
                           <p className="font-semibold text-foreground text-sm">Official Bank Transfer Invoice</p>
                           <p className="mt-1 leading-relaxed">
-                            Upon clicking <strong>Submit</strong>, an official WCBN invoice with complete bank details (Ecobank, UBA, etc.) will be issued. You will be able to transfer the funds and upload your bank slip reference directly from your portal dashboard.
+                            Upon clicking <strong>Submit</strong>, an official WCBN invoice with payment details will be provided so you can make your payment.
                           </p>
                         </div>
                       </div>
