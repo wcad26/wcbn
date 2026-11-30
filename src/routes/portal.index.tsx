@@ -3,18 +3,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  Briefcase,
-  Building2,
   Calendar,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
-  ExternalLink,
   MapPin,
-  Receipt,
-  Sparkles,
-  Target,
   TriangleAlert,
   Video,
 } from "lucide-react";
@@ -25,7 +19,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { money, useIdentity } from "@/lib/wcbn";
 import { eventDate, eventPlace } from "@/lib/wcbn-content";
 
-export const Route = createFileRoute("/portal/")({ component: PortalHome });
+export const Route = createFileRoute("/portal/")({
+  head: () => ({
+    meta: [
+      { title: "Member Overview | WCBN" },
+      { name: "description", content: "Your World Changers Business Network membership overview and network events." },
+      { property: "og:title", content: "Member Overview | WCBN" },
+      { property: "og:description", content: "Your World Changers Business Network membership overview and network events." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: PortalHome,
+});
 
 type InvoiceRow = {
   id: string;
@@ -203,84 +209,6 @@ export function PortalHome() {
               <span className="sr-only">Go to Profile</span>
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* ========================================================= */}
-      {/* 2. QUICK ACTION BUTTONS                                   */}
-      {/* ========================================================= */}
-      <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">
-          Quick Actions
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <Link
-            to="/portal/business"
-            className="group relative rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col justify-between"
-          >
-            <div className="size-10 rounded-xl bg-primary/10 text-primary grid place-items-center mb-3 transition-transform group-hover:scale-110">
-              <Building2 className="size-5" />
-            </div>
-            <div>
-              <p className="font-bold text-sm sm:text-base text-foreground group-hover:text-primary transition-colors">
-                My Business
-              </p>
-              <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                Profile & Directory
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            to="/portal/jobs"
-            className="group relative rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col justify-between"
-          >
-            <div className="size-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 grid place-items-center mb-3 transition-transform group-hover:scale-110">
-              <Briefcase className="size-5" />
-            </div>
-            <div>
-              <p className="font-bold text-sm sm:text-base text-foreground group-hover:text-primary transition-colors">
-                Post a Job
-              </p>
-              <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                Careers & Talent
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            to="/portal/impact"
-            className="group relative rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col justify-between"
-          >
-            <div className="size-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 grid place-items-center mb-3 transition-transform group-hover:scale-110">
-              <Target className="size-5" />
-            </div>
-            <div>
-              <p className="font-bold text-sm sm:text-base text-foreground group-hover:text-primary transition-colors">
-                Annual Impact
-              </p>
-              <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                Reviews & Targets
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            to="/portal/contributions"
-            className="group relative rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col justify-between"
-          >
-            <div className="size-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 grid place-items-center mb-3 transition-transform group-hover:scale-110">
-              <Receipt className="size-5" />
-            </div>
-            <div>
-              <p className="font-bold text-sm sm:text-base text-foreground group-hover:text-primary transition-colors">
-                Invoices & Fees
-              </p>
-              <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                Billing & Receipts
-              </p>
-            </div>
-          </Link>
         </div>
       </section>
 
