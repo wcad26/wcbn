@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Briefcase, CheckCircle2, CreditCard, FileUp, Landmark, Loader2,
   Save, Send, Smartphone, Sparkles, UserRound, XCircle, ChevronRight, HelpCircle,
-  Clock, Info, ShieldCheck, Lock, Pencil
+  Info, ShieldCheck, Lock, Pencil
 } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
@@ -524,7 +524,6 @@ function ApplicationPage() {
   ];
 
   const eligible = !!identity?.member || !!identity?.userId;
-  const dcgPending = !identity?.dcgActive;
   const firstInvoice = data?.invoices?.[0];
   const hasUnpaidInvoice = !!firstInvoice && Number(firstInvoice.paid_amount) < Number(firstInvoice.amount);
   const awaitingPayment = (application?.status === "awaiting_payment" || (hasUnpaidInvoice && application?.status !== "approved" && application?.status !== "inducted")) && !editingPlan;
@@ -886,51 +885,10 @@ function ApplicationPage() {
       }
     >
       <div className="space-y-6">
-        {/* Verification Status Header */}
-        <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                Verified Credentials from WCA
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Your profile is verified via your World Changers Association account.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-              <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-primary">
-                {identity?.wcaActive ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5 text-amber-600" />}
-                WCA Member ({identity?.member?.member_id ?? (identity?.wcaActive ? "Active" : "Registered")})
-              </span>
-              <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-primary">
-                {identity?.dcgActive ? <CheckCircle2 className="size-3.5" /> : <Clock className="size-3.5 text-amber-600" />}
-                DCG ({identity?.dcgName ?? (identity?.dcgActive ? "Active" : "In Review")})
-              </span>
-              <span className="rounded-full bg-muted px-3 py-1 text-muted-foreground">
-                Region: <strong className="text-foreground">{identity?.regionName ?? "WCA Region"}</strong> ({currency})
-              </span>
-            </div>
-          </div>
-          {dcgPending && (
-            <div className="mt-4 rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-              <Info className="size-4 shrink-0 mt-0.5" />
-              <span>
-                <strong>DCG Assignment in Progress:</strong> You can complete and submit your application now. Your Destiny Care Group (DCG) connection will be verified by regional leadership during onboarding review.
-              </span>
-            </div>
-          )}
-        </section>
-
         {/* INVOICE & PAYMENT VIEW (When invoice has already been generated) */}
         {awaitingPayment && firstInvoice && (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold">Membership Fee Invoice</h2>
-                <p className="text-xs text-muted-foreground">
-                  Invoice #{firstInvoice.invoice_number} · Generated in your regional currency ({firstInvoice.currency_code})
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <Button
                 variant="outline"
                 size="sm"
