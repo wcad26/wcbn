@@ -130,8 +130,6 @@ export function PortalHome() {
     identity?.fullName?.split(" ")[0] ||
     "Member";
   const category = identity?.wcbnMember?.category || "Enterprise";
-  const avatarUrl = identity?.profile?.avatar_url;
-  const initial = firstName.charAt(0).toUpperCase();
 
   if (identityLoading || invoicesLoading) {
     return (
@@ -184,29 +182,6 @@ export function PortalHome() {
             </div>
           </div>
 
-          {/* Right: Circular space for member image */}
-          <div className="shrink-0">
-            <Link
-              to="/portal/profile"
-              title="View and update profile"
-              className="group block relative"
-            >
-              <div className="size-20 sm:size-24 rounded-full p-1 bg-gradient-to-tr from-primary/30 via-primary/10 to-transparent transition-all group-hover:scale-105 shadow-md">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={firstName}
-                    className="size-full rounded-full object-cover bg-background"
-                  />
-                ) : (
-                  <div className="size-full rounded-full gradient-brand grid place-items-center text-primary-foreground font-extrabold text-2xl sm:text-3xl shadow-inner">
-                    {initial}
-                  </div>
-                )}
-              </div>
-              <span className="sr-only">Go to Profile</span>
-            </Link>
-          </div>
         </div>
       </section>
 
