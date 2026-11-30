@@ -44,6 +44,7 @@ import {
   fetchPaymentSettings,
   getCategoryArchetype,
   archetypeLabel,
+  isMentorCategory,
   type BankAccount,
   type Category,
   type CategoryArchetype,
@@ -76,7 +77,7 @@ type CategoryForm = {
   name: string;
   description: string;
   target_audience: string;
-  applicant_type: "business" | "professional" | "investor_mentor" | "entrepreneur" | "any";
+  applicant_type: "business" | "professional" | "investor_mentor" | "entrepreneur" | "any" | "mentor";
   fees: { currency: string; amount: number }[];
   benefits: string[];
   allow_installments: boolean;
@@ -205,9 +206,10 @@ function CategoriesTabContent() {
         description: cat.description.trim() || null,
         target_audience: cat.target_audience.trim() || null,
         applicant_type: cat.applicant_type,
-        fees: feesRecord,
+        // Mentor categories never carry a fee or instalments.
+        fees: cat.applicant_type === "mentor" ? {} : feesRecord,
         benefits: cat.benefits.filter((b) => b.trim().length > 0),
-        allow_installments: cat.allow_installments,
+        allow_installments: cat.applicant_type === "mentor" ? false : cat.allow_installments,
         display_order: cat.display_order,
         is_active: cat.is_active,
       };
@@ -409,12 +411,15 @@ function CategoriesTabContent() {
                               : "bg-primary/10 text-primary border-primary/20"
                           }
                         >
-                          {archetypeLabel(archetype)}
+                          {isMentorCategory(cat) ? "Mentor" : archetype === "investor_mentor" ? "Investor" : archetypeLabel(archetype)}
                         </Badge>
                       </td>
                       <td className="p-3.5">
                         <div className="flex flex-wrap gap-1">
-                          {feeEntries.map(([currency, amt]) => (
+                          {isMentorCategory(cat) && (
+                            <span className="text-[10px] font-semibold text-muted-foreground">No fee · leadership validation</span>
+                          )}
+                          {!isMentorCategory(cat) && feeEntries.map(([currency, amt]) => (
                             <span
                               key={currency}
                               className="font-mono text-[10px] font-semibold bg-muted px-1.5 py-0.5 rounded border border-border"
@@ -426,7 +431,7 @@ function CategoriesTabContent() {
                       </td>
                       <td className="p-3.5 text-center">
                         <Badge variant={cat.allow_installments ? "secondary" : "outline"} className="text-[10px]">
-                          {cat.allow_installments ? "Allowed" : "Annual Only"}
+                          {isMentorCategory(cat) ? "Not applicable" : cat.allow_installments ? "Allowed" : "Annual Only"}
                         </Badge>
                       </td>
                       <td className="p-3.5 text-center">
@@ -499,7 +504,8 @@ function CategoriesTabContent() {
                   className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs"
                 >
                   <option value="business">🚀 Entrepreneur Track (Commercial ventures)</option>
-                  <option value="professional">💎 Investor & Mentor Track</option>
+                  <option value="professional">💎 Investor Track (pays a fee)</option>
+                  <option value="mentor">🎓 Mentor Track (no fee, leadership validation)</option>
                   <option value="any">Open / Both</option>
                 </select>
               </div>
@@ -536,8 +542,14 @@ function CategoriesTabContent() {
               />
             </div>
 
+            {form.applicant_type === "mentor" && (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                Mentor categories have no membership fee. Applicants are admitted once leadership validates their application.
+              </p>
+            )}
+
             {/* Fee Schedule */}
-            <div className="rounded-xl border border-border p-3 space-y-2 bg-muted/20">
+            <div className={`rounded-xl border border-border p-3 space-y-2 bg-muted/20 ${form.applicant_type === "mentor" ? "hidden" : ""}`}>
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-bold">Annual Fee Schedule</Label>
                 <Button type="button" variant="outline" size="sm" onClick={handleAddFeeRow} className="h-6 text-[10px] gap-1">
@@ -579,7 +591,7 @@ function CategoriesTabContent() {
 
             {/* Installments & Active Toggles */}
             <div className="flex items-center justify-between gap-4 pt-1">
-              <div className="flex items-center gap-2">
+              <div className={`flex items-center gap-2 ${form.applicant_type === "mentor" ? "invisible" : ""}`}>
                 <Switch
                   id="installments"
                   checked={form.allow_installments}

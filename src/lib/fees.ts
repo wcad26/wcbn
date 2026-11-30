@@ -24,11 +24,42 @@ export const ARCHETYPES: { value: CategoryArchetype; label: string; blurb: strin
 
 export function getCategoryArchetype(category?: { applicant_type?: string | null; code?: string | null } | null): CategoryArchetype {
   if (!category) return "entrepreneur";
-  if (category.applicant_type === "professional" || category.applicant_type === "investor_mentor" || category.code === "mentor") {
+  if (category.applicant_type === "professional" || category.applicant_type === "investor_mentor" || category.applicant_type === "mentor" || category.code === "mentor") {
     return "investor_mentor";
   }
   return "entrepreneur";
 }
+
+/** The three membership tracks. Investors and mentors share the broad "investor_mentor" archetype but differ in form, fee and admission. */
+export type MembershipTrack = "entrepreneur" | "investor" | "mentor";
+
+/** Mentor categories carry no fee and are admitted by leadership validation instead of payment. */
+export function isMentorCategory(category?: { applicant_type?: string | null } | null): boolean {
+  return category?.applicant_type === "mentor";
+}
+
+export function getCategoryTrack(category?: { applicant_type?: string | null; code?: string | null } | null): MembershipTrack {
+  if (isMentorCategory(category)) return "mentor";
+  return getCategoryArchetype(category) === "investor_mentor" ? "investor" : "entrepreneur";
+}
+
+/** Track of a saved application: the chosen category decides, older records fall back to the stored answers. */
+export function getApplicationTrack(
+  application: { applicant_type?: string | null; applicant_data?: unknown } | null | undefined,
+  category?: { applicant_type?: string | null; code?: string | null } | null,
+): MembershipTrack {
+  if (category) return getCategoryTrack(category);
+  const data = (application?.applicant_data ?? {}) as Record<string, unknown>;
+  if (data["track"] === "mentor") return "mentor";
+  if (application?.applicant_type === "professional" || data["archetype"] === "investor_mentor") return "investor";
+  return "entrepreneur";
+}
+
+export const TRACK_LABELS: Record<MembershipTrack, string> = {
+  entrepreneur: "🚀 Entrepreneur Track",
+  investor: "💎 Investor Track",
+  mentor: "🎓 Mentor Track",
+};
 
 export function archetypeLabel(archetype?: string | null): string {
   return archetype === "investor_mentor" || archetype === "professional" ? "Investor / Mentor" : "Entrepreneur";
@@ -113,7 +144,7 @@ export function resolveMemberArchetype(
 
 export type Category = {
   id: string; code: string; name: string; description: string | null; target_audience: string | null;
-  applicant_type: "business" | "professional" | "any" | "entrepreneur" | "investor_mentor"; fees: Record<string, number>; benefits: string[];
+  applicant_type: "business" | "professional" | "any" | "entrepreneur" | "investor_mentor" | "mentor"; fees: Record<string, number>; benefits: string[];
   allow_installments: boolean; display_order: number; is_active: boolean;
 };
 

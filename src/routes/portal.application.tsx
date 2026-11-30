@@ -25,7 +25,7 @@ import {
 } from "@/lib/wcbn";
 import {
   CYCLES, METHOD_LABELS, annualFee, fetchCategories, fetchExchangeRates, fetchPaymentSettings,
-  instalment, getCategoryArchetype, archetypeToDbType,
+  instalment, getCategoryArchetype, archetypeToDbType, isMentorCategory, getCategoryTrack, TRACK_LABELS,
   type BillingCycle, type PaymentMethod, type CategoryArchetype, type Category
 } from "@/lib/fees";
 import { startOnboardingPayment, verifyFlutterwavePayment, sanitizeMobileMoneyPhone } from "@/lib/payments.functions";
@@ -51,10 +51,8 @@ export const GROWTH_PRIORITIES = [
   "Talent & Leadership Development",
 ] as const;
 
-export const INVESTOR_ROLES = [
-  "Angel Investor",
-  "Executive Mentor / Leadership Coach",
-] as const;
+/** Stored on the application so leadership sees the role; it follows the chosen membership category. */
+const ROLE_BY_TRACK = { investor: "Angel Investor", mentor: "Executive Mentor / Leadership Coach" } as const;
 
 export const PREFERRED_SECTORS = [
   "Accounting & Auditing",
@@ -114,16 +112,6 @@ export const PREFERRED_SECTORS = [
   "Other",
 ] as const;
 
-export const MENTOR_ROLES: readonly string[] = [
-  "Executive Mentor / Leadership Coach",
-  "Strategic Board Advisor / Non-Exec Director",
-  "Industry & Subject Matter Expert",
-];
-
-export function isMentorRole(role: string): boolean {
-  return MENTOR_ROLES.includes(role);
-}
-
 export const ADVISORY_DOMAINS = [
   "Corporate Strategy & Governance",
   "Fundraising & Investment Readiness",
@@ -134,10 +122,7 @@ export const ADVISORY_DOMAINS = [
   "Legal, Regulatory & Risk Management",
 ] as const;
 
-export const ADVISORY_ONLY_CAPACITY = "Advisory & Mentorship Only (Non-financial)";
-
 export const TICKET_SIZES = [
-  ADVISORY_ONLY_CAPACITY,
   "Micro Angel (Under $500 / 600k XAF)",
   "Mini Angel ($500 - $1,700 / 600k - 1M XAF)",
   "Macro Angel ($1,700 - $5,000 / 1M - 3M XAF)",
@@ -159,6 +144,9 @@ const STEPS = [
   "Review & Covenant",
   "Payment & Submit",
 ] as const;
+
+// Mentors pay no fee, so their application ends at the review step and waits for leadership validation.
+const MENTOR_STEPS = ["Membership Category", "Registration Details", "Review & Submit"] as const;
 
 type Answers = {
   // Shared
@@ -522,6 +510,10 @@ function ApplicationPage() {
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const archetype: CategoryArchetype = getCategoryArchetype(selectedCategory);
   const isInvestorMentor = archetype === "investor_mentor";
+  const isMentor = isMentorCategory(selectedCategory);
+  const track = getCategoryTrack(selectedCategory);
+  const trackLabel = TRACK_LABELS[track];
+  const steps: readonly string[] = isMentor ? MENTOR_STEPS : STEPS;
   const fee = selectedCategory ? annualFee(selectedCategory, currency, exchangeRates) : null;
   const onlineOn = !!settings?.flutterwave_enabled;
 
@@ -538,7 +530,14 @@ function ApplicationPage() {
   const awaitingPayment = (application?.status === "awaiting_payment" || (hasUnpaidInvoice && application?.status !== "approved" && application?.status !== "inducted")) && !editingPlan;
   const submitted = !!application?.status && application.status !== "draft" && !awaitingPayment && !editingPlan;
   const dbTrack: Track = archetypeToDbType(archetype);
-  const trackStages = stagesFor(dbTrack);
+  // Mentors are admitted by a single leadership validation, so their tracker is short.
+  const trackStages = isMentor
+    ? [
+        { code: "applied", label: "Application submitted" },
+        { code: "leadership_review", label: "Leadership validation" },
+        { code: "inducted", label: "Mentor portal activated" },
+      ]
+    : stagesFor(dbTrack);
   const stageIndex = trackStages.findIndex((s) => s.code === application?.current_stage);
 
   // Auto-save progress into localStorage on any change
@@ -574,12 +573,15 @@ function ApplicationPage() {
 
   // Form completion validation
   const entrepreneurRequired: (keyof Answers)[] = ["business_name", "sector", "country", "city", "business_summary", "impact_statement"];
-  // Mentor-type roles see the mentorship fields; investor-only roles do not.
-  const showMentorFields = isInvestorMentor && isMentorRole(answers.investor_role);
+  // The membership category decides the form: mentors see the mentorship fields, investors do not.
+  const showMentorFields = isMentor;
   // Experience & track record is only asked of (and required from) mentors.
-  const investorRequired: (keyof Answers)[] = showMentorFields
-    ? ["investor_role", "experience_summary", "kingdom_vision"]
-    : ["investor_role", "kingdom_vision"];
+  const investorRequired: (keyof Answers)[] = isMentor ? ["experience_summary", "kingdom_vision"] : ["kingdom_vision"];
+
+  // The mentor application has no payment step.
+  useEffect(() => {
+    if (isMentor && step > MENTOR_STEPS.length - 1) setStep(MENTOR_STEPS.length - 1);
+  }, [isMentor, step]);
   // Preferred sectors are stored as one "; "-separated string.
   const selectedSectors = answers.preferred_sectors.split(";").map((x) => x.trim()).filter(Boolean);
   const toggleSector = (sector: string) => {
@@ -637,7 +639,7 @@ function ApplicationPage() {
   }, [categories, isDiasporaApplicant]);
 
   const save = useMutation({
-    mutationFn: async (submit: boolean): Promise<"pay" | "invoice" | "saved" | "redirect"> => {
+    mutationFn: async (submit: boolean): Promise<"pay" | "invoice" | "saved" | "redirect" | "submitted"> => {
       if (!identity) throw new Error("Not signed in");
       if (!categoryId) throw new Error("Please select a membership category first.");
 
@@ -660,7 +662,9 @@ function ApplicationPage() {
         applicant_type: dbTrack,
         applicant_data: {
           ...answers,
-          ...(isInvestorMentor && !showMentorFields ? { advisory_areas: [], mentorship_availability: "", experience_summary: "" } : {}),
+          ...(isInvestorMentor && !isMentor ? { advisory_areas: [], mentorship_availability: "", experience_summary: "", investor_role: ROLE_BY_TRACK.investor } : {}),
+          ...(isMentor ? { ticket_size: "", investor_role: ROLE_BY_TRACK.mentor } : {}),
+          track,
           category_id: categoryId,
           billing_cycle: cycle,
           payment_method: method,
@@ -680,6 +684,13 @@ function ApplicationPage() {
         const { data: created, error } = await supabase.from("wcbn_applications").insert(payload).select("id").single();
         if (error) throw error;
         applicationId = created.id;
+      }
+
+      if (submit && isMentor) {
+        // No fee and no invoice: the application goes straight to leadership for validation.
+        const { error } = await supabase.rpc("wcbn_submit_mentor_application", { _application_id: applicationId! });
+        if (error) throw error;
+        return "submitted";
       }
 
       if (submit) {
@@ -735,7 +746,13 @@ function ApplicationPage() {
         toast.message("Redirecting to secure Flutterwave checkout…");
         return;
       }
-      toast.success(result === "invoice" ? "Invoice generated! Complete your transfer to activate." : "Progress saved successfully");
+      toast.success(
+        result === "submitted"
+          ? "Application submitted. Leadership will review it before your portal is activated."
+          : result === "invoice"
+          ? "Invoice generated! Complete your transfer to activate."
+          : "Progress saved successfully",
+      );
       refreshIdentity();
       queryClient.invalidateQueries({ queryKey: ["portal"] });
     },
@@ -1349,12 +1366,12 @@ function ApplicationPage() {
             <div className="mb-6">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium text-foreground">
-                  Step {step + 1} of {STEPS.length}: {STEPS[step]}
+                  Step {step + 1} of {steps.length}: {steps[step]}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {selectedCategory && (
                     <span className="hidden sm:inline font-semibold text-primary mr-2">
-                      {isInvestorMentor ? "💎 Investor & Mentor Track" : "🚀 Entrepreneur Track"}
+                      {trackLabel}
                     </span>
                   )}
                   {step === 1 && `Form ${completion}% completed`}
@@ -1363,7 +1380,7 @@ function ApplicationPage() {
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full gradient-brand transition-all duration-300"
-                  style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+                  style={{ width: `${((step + 1) / steps.length) * 100}%` }}
                 />
               </div>
             </div>
@@ -1371,7 +1388,7 @@ function ApplicationPage() {
             {/* Mobile View: Active Step Pill Only */}
             <div className="sm:hidden mb-6 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full gradient-brand text-white px-3.5 py-1.5 text-xs font-semibold shadow-xs">
-                Step {step + 1} of {STEPS.length}: {STEPS[step]}
+                Step {step + 1} of {steps.length}: {steps[step]}
               </span>
               <span className="text-xs text-muted-foreground font-medium">
                 {step === 1 && `${completion}% done`}
@@ -1380,7 +1397,7 @@ function ApplicationPage() {
 
             {/* Desktop View: Full Step Numbered Breadcrumb Pills */}
             <ol className="hidden sm:flex mb-8 flex-wrap gap-2">
-              {STEPS.map((label, i) => (
+              {steps.map((label, i) => (
                 <li key={label}>
                   <button
                     type="button"
@@ -1394,7 +1411,7 @@ function ApplicationPage() {
                           toast.error("Please complete the required registration fields first.");
                           return;
                         }
-                        if (i === 3 && !agreeCovenant) {
+                        if (i === 3 && !agreeCovenant) { // payment step
                           toast.error("Please review your application and agree to the WCBN Covenant first.");
                           return;
                         }
@@ -1434,6 +1451,7 @@ function ApplicationPage() {
                       const on = c.id === categoryId;
                       const f = annualFee(c, currency, exchangeRates);
                       const isInv = getCategoryArchetype(c) === "investor_mentor";
+                      const cardIsMentor = isMentorCategory(c);
 
                       return (
                         <div
@@ -1457,10 +1475,10 @@ function ApplicationPage() {
                                     : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200/50"
                                 }`}
                               >
-                                {isInv ? "💎 Investor & Mentor Track" : "🚀 Entrepreneur Track"}
+                                {TRACK_LABELS[getCategoryTrack(c)]}
                               </span>
                               <span className="text-base font-extrabold text-foreground">
-                                {f != null ? `${money(f, currency)}/yr` : "Dynamic Fee"}
+                                {cardIsMentor ? "No fee" : f != null ? `${money(f, currency)}/yr` : "Dynamic Fee"}
                               </span>
                             </div>
 
@@ -1496,7 +1514,9 @@ function ApplicationPage() {
 
                           <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
                             <span>
-                              {c.allow_installments
+                              {cardIsMentor
+                                ? "No fee · admitted after leadership validation"
+                                : c.allow_installments
                                 ? "Flexible instalments (Annual, Semi-annual, Quarterly)"
                                 : "Annual one-time fee"}
                             </span>
@@ -1524,7 +1544,7 @@ function ApplicationPage() {
                     <div className="min-w-0">
                       <p className="text-xs uppercase font-semibold tracking-wider text-muted-foreground">Selected Track</p>
                       <h3 className="text-sm font-bold text-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                        {isInvestorMentor ? "💎 Investor & Mentor Registration" : "🚀 Entrepreneur & Enterprise Registration"}
+                        {isMentor ? "🎓 Mentor Registration" : isInvestorMentor ? "💎 Investor Registration" : "🚀 Entrepreneur & Enterprise Registration"}
                         <span className="text-xs font-normal text-muted-foreground">({selectedCategory?.name})</span>
                       </h3>
                     </div>
@@ -1687,32 +1707,10 @@ function ApplicationPage() {
                     </div>
                   )}
 
-                  {/* FORM PATH B: INVESTOR & MENTOR */}
+                  {/* FORM PATH B: INVESTOR or MENTOR (decided by the membership category) */}
                   {isInvestorMentor && (
                     <div className="space-y-6">
                       <div className="grid gap-4 md:grid-cols-2">
-                        <Field label="Primary Role / Profile *">
-                          <Select
-                            value={answers.investor_role}
-                            onValueChange={(v) => {
-                              set("investor_role", v);
-                              // The advisory-only capacity is reserved for mentors.
-                              if (!isMentorRole(v) && answers.ticket_size === ADVISORY_ONLY_CAPACITY) set("ticket_size", "");
-                            }}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select your primary profile" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {INVESTOR_ROLES.map((r) => (
-                                <SelectItem key={r} value={r}>
-                                  {r}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </Field>
-
                         <Field label="LinkedIn / Professional Profile URL (Optional)">
                           <Input
                             value={answers.linkedin_url}
@@ -1721,20 +1719,22 @@ function ApplicationPage() {
                           />
                         </Field>
 
-                        <Field label="Annual Investment Capacity">
-                          <Select value={answers.ticket_size} onValueChange={(v) => set("ticket_size", v)}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select annual investment capacity" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {TICKET_SIZES.filter((ts) => ts !== ADVISORY_ONLY_CAPACITY || showMentorFields).map((ts) => (
-                                <SelectItem key={ts} value={ts}>
-                                  {ts}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </Field>
+                        {!isMentor && (
+                          <Field label="Annual Investment Capacity">
+                            <Select value={answers.ticket_size} onValueChange={(v) => set("ticket_size", v)}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select annual investment capacity" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {TICKET_SIZES.map((ts) => (
+                                  <SelectItem key={ts} value={ts}>
+                                    {ts}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        )}
 
                         {showMentorFields && (
                           <Field label="Mentorship & Advisory Availability">
@@ -1753,7 +1753,7 @@ function ApplicationPage() {
                           </Field>
                         )}
 
-                        <Field label="Preferred Sectors for Investing / Mentoring">
+                        <Field label={isMentor ? "Preferred Sectors for Mentoring" : "Preferred Sectors for Investing"}>
                           <MultiSelectDropdown
                             placeholder="Select preferred sectors"
                             options={PREFERRED_SECTORS.map((ps) => ({ value: ps, label: ps }))}
@@ -1774,7 +1774,7 @@ function ApplicationPage() {
                         )}
 
                         <Field
-                          label="SDGs Aligned with Your Strategic Investments & Mentorship"
+                          label={isMentor ? "SDGs Aligned with Your Mentorship" : "SDGs Aligned with Your Strategic Investments"}
                           className="md:col-span-2"
                         >
                           <MultiSelectDropdown
@@ -1820,7 +1820,9 @@ function ApplicationPage() {
                     <div>
                       <h3 className="text-base font-bold text-foreground">Review & Confirm Your Membership</h3>
                       <p className="text-xs text-muted-foreground">
-                        Please verify your registration details below and agree to the WCBN Covenant before proceeding to payment.
+                        {isMentor
+                          ? "Please verify your details below and agree to the WCBN Covenant, then submit for leadership validation."
+                          : "Please verify your registration details below and agree to the WCBN Covenant before proceeding to payment."}
                       </p>
                     </div>
                     <Button
@@ -1853,8 +1855,9 @@ function ApplicationPage() {
                     <Row label="WCA Region" value={`${identity?.regionName ?? "—"} (${currency})`} />
                     <Row
                       label="Membership Category"
-                      value={`${selectedCategory?.name ?? "—"} (${isInvestorMentor ? "Investor & Mentor Track" : "Entrepreneur Track"})`}
+                      value={`${selectedCategory?.name ?? "—"} (${trackLabel})`}
                     />
+                    {isMentor && <Row label="Membership Fee" value="Exempt / Complimentary" />}
 
                     {!isInvestorMentor ? (
                       <>
@@ -1878,9 +1881,8 @@ function ApplicationPage() {
                       </>
                     ) : (
                       <>
-                        <Row label="Primary Role" value={answers.investor_role || "—"} />
                         {answers.linkedin_url && <Row label="LinkedIn Profile" value={answers.linkedin_url} />}
-                        {answers.ticket_size && <Row label="Annual Investment Capacity" value={answers.ticket_size} />}
+                        {!isMentor && answers.ticket_size && <Row label="Annual Investment Capacity" value={answers.ticket_size} />}
                         {showMentorFields && answers.mentorship_availability && (
                           <Row label="Mentorship Availability" value={answers.mentorship_availability} />
                         )}
@@ -1920,7 +1922,7 @@ function ApplicationPage() {
               )}
 
               {/* STEP 3: PAYMENT & SUBMIT */}
-              {step === 3 && (
+              {step === 3 && !isMentor && (
                 <div className="space-y-8">
                   {/* Part 1: Payment Plan */}
                   <div className="space-y-4">
@@ -2306,7 +2308,7 @@ function ApplicationPage() {
                   <span className="sm:hidden">Save</span>
                 </Button>
 
-                {step < STEPS.length - 1 ? (
+                {step < steps.length - 1 ? (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -2358,6 +2360,10 @@ function ApplicationPage() {
                         setStep(2);
                         return;
                       }
+                      if (isMentor) {
+                        save.mutate(true);
+                        return;
+                      }
                       if (!cycle) {
                         toast.error("Please select a payment plan.");
                         return;
@@ -2393,7 +2399,7 @@ function ApplicationPage() {
                       save.mutate(true);
                     }}
                     className={`px-5 font-semibold ${
-                      !agreeCovenant || missingFormFields.length > 0 || !categoryId || !method ? "opacity-80" : ""
+                      !agreeCovenant || missingFormFields.length > 0 || !categoryId || (!isMentor && !method) ? "opacity-80" : ""
                     }`}
                   >
                     {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
@@ -2455,7 +2461,9 @@ function ApplicationPage() {
                 <AccordionContent className="pb-6">
                   <div className="text-sm">
                     <Row label="Applicant" value={identity?.fullName ?? "—"} />
-                    <Row label="Track" value={isInvestorMentor ? "💎 Investor & Mentor" : "🚀 Entrepreneur"} />
+                    <Row label="Track" value={trackLabel} />
+                    <Row label="Membership Category" value={selectedCategory?.name ?? "—"} />
+                    {isMentor && <Row label="Membership Fee" value="Exempt / Complimentary" />}
                     <Row label="WCA member ID" value={identity?.member?.member_id ?? "—"} />
                     <Row label="Region" value={identity?.regionName ?? "—"} />
                     <Row label="DCG" value={identity?.dcgName ?? "—"} />
@@ -2472,10 +2480,12 @@ function ApplicationPage() {
                       </>
                     ) : (
                       <>
-                        <Row label="Investor / Mentor Role" value={answers.investor_role || "—"} />
                         {answers.linkedin_url && <Row label="LinkedIn" value={answers.linkedin_url} />}
-                        <Row label="Annual Investment Capacity" value={answers.ticket_size || "—"} />
-                        {answers.experience_summary && <Row label="Experience" value={answers.experience_summary} />}
+                        {!isMentor && <Row label="Annual Investment Capacity" value={answers.ticket_size || "—"} />}
+                        {isMentor && answers.mentorship_availability && <Row label="Mentorship Availability" value={answers.mentorship_availability} />}
+                        {isMentor && answers.advisory_areas.length > 0 && <Row label="Mentorship Domains" value={answers.advisory_areas.join(", ")} />}
+                        {answers.preferred_sectors && <Row label="Preferred Sectors" value={answers.preferred_sectors} />}
+                        {isMentor && answers.experience_summary && <Row label="Executive Experience" value={answers.experience_summary} />}
                         <Row label="Kingdom Vision" value={answers.kingdom_vision || "—"} />
                       </>
                     )}

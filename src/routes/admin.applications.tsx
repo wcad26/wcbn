@@ -47,7 +47,20 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { PeriodFilter, PeriodFilterState, isDateInPeriod } from "@/components/wcbn/period-filter";
 import { money, useIdentity, slugify } from "@/lib/wcbn";
-import { getCategoryArchetype, type Category } from "@/lib/fees";
+import { getApplicationTrack, TRACK_LABELS, type Category, type MembershipTrack } from "@/lib/fees";
+
+/** The chosen category lives in the application answers (and on the member once submitted). */
+function appCategoryId(app: { applicant_data?: unknown; wcbn_members?: { category_id: string | null } | null }): string | null {
+  const data = (app.applicant_data ?? {}) as Record<string, unknown>;
+  const fromData = data["category_id"];
+  return (typeof fromData === "string" && fromData) || app.wcbn_members?.category_id || null;
+}
+
+const TRACK_BADGE: Record<MembershipTrack, string> = {
+  entrepreneur: "border-primary/40 text-primary bg-primary/10",
+  investor: "border-purple-500/40 text-purple-600 bg-purple-500/10",
+  mentor: "border-amber-500/40 text-amber-700 bg-amber-500/10",
+};
 
 export const Route = createFileRoute("/admin/applications")({ component: ApplicationsPipeline });
 
@@ -111,7 +124,7 @@ function ApplicationsPipeline() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [trackFilter, setTrackFilter] = useState<"all" | "business" | "professional">("all");
+  const [trackFilter, setTrackFilter] = useState<"all" | MembershipTrack>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [period, setPeriod] = useState<PeriodFilterState>({ preset: "all" });
@@ -325,7 +338,8 @@ function ApplicationsPipeline() {
   const filteredApplications = useMemo(() => {
     return applications.filter((app) => {
       // Track filter
-      if (trackFilter !== "all" && (app.applicant_type ?? "business") !== trackFilter) {
+      const appCatId = appCategoryId(app);
+      if (trackFilter !== "all" && getApplicationTrack(app, appCatId ? categoryMap.get(appCatId) : null) !== trackFilter) {
         return false;
       }
 
@@ -339,7 +353,7 @@ function ApplicationsPipeline() {
       }
 
       // Category filter
-      if (categoryFilter !== "all" && app.category_id !== categoryFilter) {
+      if (categoryFilter !== "all" && appCatId !== categoryFilter) {
         return false;
       }
 
@@ -370,7 +384,7 @@ function ApplicationsPipeline() {
 
       return true;
     });
-  }, [applications, trackFilter, statusFilter, categoryFilter, period, searchQuery]);
+  }, [applications, trackFilter, statusFilter, categoryFilter, period, searchQuery, categoryMap]);
 
   // Overall counters
   const totalAppsCount = applications.length;
@@ -415,8 +429,11 @@ function ApplicationsPipeline() {
     const app = selectedApplication;
     const p = app.wcbn_members?.profiles;
     const answers = (app.applicant_data ?? {}) as Record<string, any>;
-    const isInvestor = app.applicant_type === "professional";
-    const cat = app.category_id ? categoryMap.get(app.category_id) : null;
+    const catId = appCategoryId(app);
+    const cat = catId ? categoryMap.get(catId) : null;
+    const track = getApplicationTrack(app, cat);
+    const isInvestor = track !== "entrepreneur";
+    const isMentor = track === "mentor";
     const fullName = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Applicant";
     const stages = app.wcbn_application_stages ?? [];
     const invoices = app.wcbn_invoices ?? [];
@@ -475,8 +492,8 @@ function ApplicationsPipeline() {
                     <p className="text-xs text-muted-foreground">{p?.email}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className={`text-xs font-semibold ${isInvestor ? "border-purple-500/40 text-purple-600 bg-purple-500/10" : "border-primary/40 text-primary bg-primary/10"}`}>
-                      {isInvestor ? "💎 Investor & Mentor Track" : "🚀 Entrepreneur Track"}
+                    <Badge variant="outline" className={`text-xs font-semibold ${TRACK_BADGE[track]}`}>
+                      {TRACK_LABELS[track]}
                     </Badge>
                     {cat && (
                       <Badge variant="secondary" className="text-xs font-medium">
@@ -507,6 +524,15 @@ function ApplicationsPipeline() {
                   </div>
                 </div>
 
+                {isMentor && app.status !== "approved" && app.status !== "rejected" && (
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
+                    <strong className="font-semibold">Mentor track — no membership fee.</strong>{" "}
+                    {app.status === "draft"
+                      ? "This mentor has not submitted the application yet."
+                      : "This mentor's portal stays locked until you validate the application here."}
+                  </div>
+                )}
+
                 {app.decision_reason && (
                   <div className="rounded-2xl border border-border bg-muted/40 p-4 text-xs space-y-1">
                     <span className="font-bold text-foreground block">Decision Notice:</span>
@@ -524,28 +550,36 @@ function ApplicationsPipeline() {
                 <div className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-5">
                   <div className="flex items-center gap-2 border-b border-border pb-3">
                     <Gem className="size-5 text-purple-600" />
-                    <h3 className="font-bold text-foreground text-base">Investor & Mentor Questionnaire</h3>
+                    <h3 className="font-bold text-foreground text-base">{isMentor ? "Mentor Questionnaire" : "Investor Questionnaire"}</h3>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2 text-xs">
-                    <div className="rounded-2xl bg-muted/30 p-4 border border-border">
-                      <span className="text-muted-foreground block">Professional Title / Role</span>
-                      <p className="font-semibold text-foreground mt-1 text-sm">{answers["investor_role"] || "—"}</p>
-                    </div>
+                    {isMentor ? (
+                      <div className="rounded-2xl bg-muted/30 p-4 border border-border">
+                        <span className="text-muted-foreground block">Mentorship Availability</span>
+                        <p className="font-semibold text-foreground mt-1 text-sm">{answers["mentorship_availability"] || "—"}</p>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl bg-muted/30 p-4 border border-border">
+                        <span className="text-muted-foreground block">Annual Investment Capacity</span>
+                        <p className="font-semibold text-foreground mt-1 text-sm">{answers["ticket_size"] || "—"}</p>
+                      </div>
+                    )}
 
                     <div className="rounded-2xl bg-muted/30 p-4 border border-border">
-                      <span className="text-muted-foreground block">Organization / Firm</span>
-                      <p className="font-semibold text-foreground mt-1 text-sm">{answers["organization"] || "—"}</p>
+                      <span className="text-muted-foreground block">
+                        {isMentor ? "Preferred Sectors for Mentoring" : "Preferred Sectors for Investing"}
+                      </span>
+                      <p className="font-semibold text-foreground mt-1 text-sm whitespace-pre-wrap break-words">{answers["preferred_sectors"] || "—"}</p>
                     </div>
 
-                    <div className="rounded-2xl bg-muted/30 p-4 border border-border">
-                      <span className="text-muted-foreground block">Annual Investment Capacity</span>
-                      <p className="font-semibold text-foreground mt-1 text-sm">{answers["ticket_size"] || "—"}</p>
-                    </div>
-
-                    <div className="rounded-2xl bg-muted/30 p-4 border border-border">
-                      <span className="text-muted-foreground block">Mentorship Availability</span>
-                      <p className="font-semibold text-foreground mt-1 text-sm">{answers["mentorship_availability"] || "—"}</p>
+                    <div className="rounded-2xl bg-muted/30 p-4 border border-border sm:col-span-2">
+                      <span className="text-muted-foreground block">Aligned SDGs</span>
+                      <p className="font-semibold text-foreground mt-1 text-sm">
+                        {Array.isArray(answers["sdgs"]) && answers["sdgs"].length > 0
+                          ? answers["sdgs"].map((n: number) => `SDG ${n}`).join(", ")
+                          : "—"}
+                      </p>
                     </div>
                   </div>
 
@@ -688,7 +722,9 @@ function ApplicationsPipeline() {
                 </div>
 
                 {invoices.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No invoices generated yet for this applicant.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {isMentor ? "Mentor track — no membership fee applies." : "No invoices generated yet for this applicant."}
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {invoices.map((inv) => (
@@ -925,21 +961,30 @@ function ApplicationsPipeline() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTrackFilter("business")}
+                    onClick={() => setTrackFilter("entrepreneur")}
                     className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "business" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      trackFilter === "entrepreneur" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     🚀 Entrepreneurs
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTrackFilter("professional")}
+                    onClick={() => setTrackFilter("investor")}
                     className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "professional" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      trackFilter === "investor" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    💎 Investors & Mentors
+                    💎 Investors
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrackFilter("mentor")}
+                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
+                      trackFilter === "mentor" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    🎓 Mentors
                   </button>
                 </div>
 
@@ -1010,10 +1055,11 @@ function ApplicationsPipeline() {
                   filteredApplications.map((app) => {
                     const p = app.wcbn_members?.profiles;
                     const answers = (app.applicant_data ?? {}) as Record<string, any>;
-                    const isInvestor = app.applicant_type === "professional";
-                    const cat = app.category_id ? categoryMap.get(app.category_id) : null;
+                    const rowCatId = appCategoryId(app);
+                    const cat = rowCatId ? categoryMap.get(rowCatId) : null;
+                    const track = getApplicationTrack(app, cat);
                     const fullName = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Applicant";
-                    const orgName = answers["business_name"] || answers["organization"] || "—";
+                    const orgName = answers["business_name"] || (track === "mentor" ? "Mentor — no fee" : track === "investor" ? "Investor" : "—");
                     const sectorName = answers["sector"] || answers["preferred_sectors"] || "—";
 
                     return (
@@ -1037,13 +1083,9 @@ function ApplicationsPipeline() {
                             {cat?.name || app.wcbn_members?.category || "General"}
                           </div>
                           <span
-                            className={`inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded ${
-                              isInvestor
-                                ? "text-purple-600 bg-purple-500/10"
-                                : "text-primary bg-primary/10"
-                            }`}
+                            className={`inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded border ${TRACK_BADGE[track]}`}
                           >
-                            {isInvestor ? "💎 Investor & Mentor" : "🚀 Entrepreneur"}
+                            {TRACK_LABELS[track]}
                           </span>
                         </td>
 

@@ -749,7 +749,7 @@ function MembersPage() {
                   <option value="">Select Category...</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({getCategoryArchetype(c) === "investor_mentor" ? "Investor/Mentor" : "Entrepreneur"})
+                      {c.name} ({c.applicant_type === "mentor" ? "Mentor" : getCategoryArchetype(c) === "investor_mentor" ? "Investor" : "Entrepreneur"})
                     </option>
                   ))}
                 </select>
