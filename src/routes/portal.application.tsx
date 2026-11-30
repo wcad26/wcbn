@@ -944,6 +944,7 @@ function ApplicationPage() {
               </section>
             )}
 
+            {firstInvoice.payment_method !== "bank_transfer" && (
             <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-6">
               <div>
                 <h3 className="text-base font-bold text-foreground">Complete Payment</h3>
@@ -1312,6 +1313,7 @@ function ApplicationPage() {
                 </div>
               )}
             </section>
+            )}
           </div>
         )}
 
