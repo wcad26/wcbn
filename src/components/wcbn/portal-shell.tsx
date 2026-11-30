@@ -82,6 +82,7 @@ const adminLinks = [
   { section: "Dossier", label: "Members", to: "/admin/members", icon: Users },
   { section: "Dossier", label: "Ventures & Directory", to: "/admin/businesses", icon: BriefcaseBusiness },
   { section: "Operations", label: "Finance & Invoices", to: "/admin/contributions", icon: CircleDollarSign },
+  { section: "Operations", label: "Funds", to: "/admin/funds", icon: Wallet },
   { section: "Operations", label: "Events", to: "/admin/events", icon: CalendarDays },
   { section: "Operations", label: "News", to: "/admin/news", icon: Newspaper },
   { section: "Operations", label: "Learning", to: "/admin/learning", icon: GraduationCap },

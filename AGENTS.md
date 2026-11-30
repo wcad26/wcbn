@@ -26,4 +26,9 @@
 
 ## WCBN portal per track
 - The signed-in member's track is `identity.wcbnMember.track` (from `memberTrack` in `src/lib/wcbn.ts`); menus and track-specific pages branch on it, never on `member_type`. Why: investors and mentors share `member_type` but need different portals.
-- Investors use `investorLinks` / `investorBottomLinks` in `portal-shell.tsx`; `/portal/jobs` shows the read-only `JobBoard` for them and the posting tools for others. Their funds live in `wcbn_investments` (own rows only).
+- Investors use `investorLinks` / `investorBottomLinks` in `portal-shell.tsx`; `/portal/jobs` shows the read-only `JobBoard` for them and the posting tools for others.
+
+## WCBN funds
+- Leadership (`finance.manage`) owns `wcbn_funds` and decides subscriptions in `/admin/funds`; investors only read funds that are open or closed.
+- Investors write `wcbn_fund_subscriptions` only through the `wcbn_subscribe_to_fund` / `wcbn_cancel_fund_subscription` RPCs (no member write policy). Why: track, fund status, minimum and the pending-only cancel rule must not be forgeable from the browser.
+- Only `confirmed` subscriptions count as invested (`confirmedAmount` in `src/lib/portfolio.ts`); a subscription's currency is its fund's.

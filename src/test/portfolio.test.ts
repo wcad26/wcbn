@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { totalsByCurrency } from "@/lib/portfolio";
+import { confirmedAmount, fundAcceptsSubscriptions, totalsByCurrency } from "@/lib/portfolio";
 import { memberTrack } from "@/lib/wcbn";
 
 describe("portfolio totals", () => {
@@ -14,6 +14,26 @@ describe("portfolio totals", () => {
       { currency: "USD", total: 500 },
       { currency: "XAF", total: 1250 },
     ]);
+  });
+});
+
+describe("fund subscriptions", () => {
+  it("counts only confirmed subscriptions as invested", () => {
+    expect(
+      confirmedAmount([
+        { amount: 1000, status: "confirmed" },
+        { amount: 700, status: "pending" },
+        { amount: 300, status: "declined" },
+        { amount: 200, status: "cancelled" },
+      ]),
+    ).toBe(1000);
+  });
+  it("accepts subscriptions only while the fund is open and not past its closing date", () => {
+    expect(fundAcceptsSubscriptions({ status: "open", closes_on: null }, "2026-12-01")).toBe(true);
+    expect(fundAcceptsSubscriptions({ status: "open", closes_on: "2026-12-01" }, "2026-12-01")).toBe(true);
+    expect(fundAcceptsSubscriptions({ status: "open", closes_on: "2026-11-30" }, "2026-12-01")).toBe(false);
+    expect(fundAcceptsSubscriptions({ status: "closed", closes_on: null }, "2026-12-01")).toBe(false);
+    expect(fundAcceptsSubscriptions({ status: "draft", closes_on: null }, "2026-12-01")).toBe(false);
   });
 });
 

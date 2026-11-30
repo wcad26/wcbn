@@ -4016,6 +4016,108 @@ export type Database = {
         }
         Relationships: []
       }
+      wcbn_fund_subscriptions: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          fund_id: string
+          id: string
+          member_note: string | null
+          status: string
+          updated_at: string
+          wcbn_member_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          fund_id: string
+          id?: string
+          member_note?: string | null
+          status?: string
+          updated_at?: string
+          wcbn_member_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          fund_id?: string
+          id?: string
+          member_note?: string | null
+          status?: string
+          updated_at?: string
+          wcbn_member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_fund_subscriptions_fund_id_fkey"
+            columns: ["fund_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_funds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wcbn_fund_subscriptions_wcbn_member_id_fkey"
+            columns: ["wcbn_member_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wcbn_funds: {
+        Row: {
+          closes_on: string | null
+          created_at: string
+          created_by: string | null
+          currency_code: string
+          description: string | null
+          id: string
+          min_investment: number
+          name: string
+          status: string
+          summary: string | null
+          target_amount: number | null
+          updated_at: string
+        }
+        Insert: {
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string
+          description?: string | null
+          id?: string
+          min_investment?: number
+          name: string
+          status?: string
+          summary?: string | null
+          target_amount?: number | null
+          updated_at?: string
+        }
+        Update: {
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string
+          description?: string | null
+          id?: string
+          min_investment?: number
+          name?: string
+          status?: string
+          summary?: string | null
+          target_amount?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       wcbn_impact_commitments: {
         Row: {
           created_at: string
@@ -4053,56 +4155,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "wcbn_impact_commitments_wcbn_member_id_fkey"
-            columns: ["wcbn_member_id"]
-            isOneToOne: false
-            referencedRelation: "wcbn_members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      wcbn_investments: {
-        Row: {
-          amount: number
-          created_at: string
-          currency_code: string
-          fund_manager: string | null
-          fund_name: string
-          id: string
-          invested_on: string
-          notes: string | null
-          status: string
-          updated_at: string
-          wcbn_member_id: string
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          currency_code?: string
-          fund_manager?: string | null
-          fund_name: string
-          id?: string
-          invested_on?: string
-          notes?: string | null
-          status?: string
-          updated_at?: string
-          wcbn_member_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          currency_code?: string
-          fund_manager?: string | null
-          fund_name?: string
-          id?: string
-          invested_on?: string
-          notes?: string | null
-          status?: string
-          updated_at?: string
-          wcbn_member_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "wcbn_investments_wcbn_member_id_fkey"
             columns: ["wcbn_member_id"]
             isOneToOne: false
             referencedRelation: "wcbn_members"
@@ -5056,6 +5108,10 @@ export type Database = {
         Returns: undefined
       }
       wcbn_can_access_course: { Args: { _course_id: string }; Returns: boolean }
+      wcbn_cancel_fund_subscription: {
+        Args: { _subscription_id: string }
+        Returns: undefined
+      }
       wcbn_complete_lesson: { Args: { _lesson_id: string }; Returns: string }
       wcbn_confirm_payment: {
         Args: {
@@ -5101,6 +5157,10 @@ export type Database = {
       wcbn_submit_quiz: {
         Args: { _answers: Json; _lesson_id: string }
         Returns: Json
+      }
+      wcbn_subscribe_to_fund: {
+        Args: { _amount: number; _fund_id: string; _note?: string }
+        Returns: string
       }
     }
     Enums: {

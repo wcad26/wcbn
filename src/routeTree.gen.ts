@@ -28,6 +28,7 @@ import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminContributionsRouteImport } from './routes/admin.contributions'
 import { Route as AdminCriteriaRouteImport } from './routes/admin.criteria'
 import { Route as AdminEventsRouteImport } from './routes/admin.events'
+import { Route as AdminFundsRouteImport } from './routes/admin.funds'
 import { Route as AdminMembersRouteImport } from './routes/admin.members'
 import { Route as AdminNewsRouteImport } from './routes/admin.news'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
@@ -151,6 +152,11 @@ const AdminCriteriaRoute = AdminCriteriaRouteImport.update({
 const AdminEventsRoute = AdminEventsRouteImport.update({
   id: '/events',
   path: '/events',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFundsRoute = AdminFundsRouteImport.update({
+  id: '/funds',
+  path: '/funds',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminMembersRoute = AdminMembersRouteImport.update({
@@ -318,6 +324,7 @@ export interface FileRoutesByFullPath {
   '/admin/contributions': typeof AdminContributionsRoute
   '/admin/criteria': typeof AdminCriteriaRoute
   '/admin/events': typeof AdminEventsRoute
+  '/admin/funds': typeof AdminFundsRoute
   '/admin/members': typeof AdminMembersRoute
   '/admin/news': typeof AdminNewsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/admin/contributions': typeof AdminContributionsRoute
   '/admin/criteria': typeof AdminCriteriaRoute
   '/admin/events': typeof AdminEventsRoute
+  '/admin/funds': typeof AdminFundsRoute
   '/admin/members': typeof AdminMembersRoute
   '/admin/news': typeof AdminNewsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -417,6 +425,7 @@ export interface FileRoutesById {
   '/admin/contributions': typeof AdminContributionsRoute
   '/admin/criteria': typeof AdminCriteriaRoute
   '/admin/events': typeof AdminEventsRoute
+  '/admin/funds': typeof AdminFundsRoute
   '/admin/members': typeof AdminMembersRoute
   '/admin/news': typeof AdminNewsRoute
   '/admin/payments': typeof AdminPaymentsRoute
@@ -469,6 +478,7 @@ export interface FileRouteTypes {
     | '/admin/contributions'
     | '/admin/criteria'
     | '/admin/events'
+    | '/admin/funds'
     | '/admin/members'
     | '/admin/news'
     | '/admin/payments'
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/admin/contributions'
     | '/admin/criteria'
     | '/admin/events'
+    | '/admin/funds'
     | '/admin/members'
     | '/admin/news'
     | '/admin/payments'
@@ -567,6 +578,7 @@ export interface FileRouteTypes {
     | '/admin/contributions'
     | '/admin/criteria'
     | '/admin/events'
+    | '/admin/funds'
     | '/admin/members'
     | '/admin/news'
     | '/admin/payments'
@@ -750,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/events'
       fullPath: '/admin/events'
       preLoaderRoute: typeof AdminEventsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/funds': {
+      id: '/admin/funds'
+      path: '/funds'
+      fullPath: '/admin/funds'
+      preLoaderRoute: typeof AdminFundsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/members': {
@@ -965,6 +984,7 @@ interface AdminRouteChildren {
   AdminContributionsRoute: typeof AdminContributionsRoute
   AdminCriteriaRoute: typeof AdminCriteriaRoute
   AdminEventsRoute: typeof AdminEventsRoute
+  AdminFundsRoute: typeof AdminFundsRoute
   AdminMembersRoute: typeof AdminMembersRoute
   AdminNewsRoute: typeof AdminNewsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
@@ -982,6 +1002,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContributionsRoute: AdminContributionsRoute,
   AdminCriteriaRoute: AdminCriteriaRoute,
   AdminEventsRoute: AdminEventsRoute,
+  AdminFundsRoute: AdminFundsRoute,
   AdminMembersRoute: AdminMembersRoute,
   AdminNewsRoute: AdminNewsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
