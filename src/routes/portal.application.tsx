@@ -520,7 +520,7 @@ function ApplicationPage() {
   const methods: { value: PaymentMethod; icon: typeof Smartphone; on: boolean; hint: string }[] = [
     { value: "mobile_money", icon: Smartphone, on: onlineOn && !!settings?.mobile_money_enabled, hint: "Instant member activation" },
     { value: "card", icon: CreditCard, on: onlineOn && !!settings?.card_enabled, hint: "Instant member activation" },
-    { value: "bank_transfer", icon: Landmark, on: !!settings?.bank_transfer_enabled, hint: "Activated once finance confirms" },
+    { value: "bank_transfer", icon: Landmark, on: !!settings?.bank_transfer_enabled, hint: "" },
   ];
 
   const eligible = !!identity?.member || !!identity?.userId;
@@ -2536,7 +2536,7 @@ function DetailOptionBody({ o, active }: { o: DetailOption; active: boolean }) {
       )}
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-foreground">{o.title}</span>
-        <span className="block text-xs text-muted-foreground">{o.description}</span>
+        {o.description && <span className="block text-xs text-muted-foreground">{o.description}</span>}
         {o.note && <span className="mt-0.5 block text-[11px] text-muted-foreground">{o.note}</span>}
       </span>
       </span>
