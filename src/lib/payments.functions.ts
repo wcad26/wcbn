@@ -394,7 +394,7 @@ async function confirmIfPaid(context: { supabase: any }, invoiceId: string, secr
   if (!tx || !tx.status) return "pending" as const;
   if (tx.status === "failed" || tx.status === "cancelled") return "failed" as const;
   if (tx.status !== "successful") return "pending" as const;
-  if (!String(tx.tx_ref ?? "").startsWith(invoice.invoice_number) || tx.currency !== invoice.currency_code || Number(tx.amount) < Number(invoice.amount)) return "failed" as const;
+  if (!(tx.tx_ref === invoice.invoice_number || String(tx.tx_ref ?? "").startsWith(`${invoice.invoice_number}-`)) || tx.currency !== invoice.currency_code || Number(tx.amount) < Number(invoice.amount)) return "failed" as const;
   const args = { _invoice_id: invoice.id, _method: tx.payment_type === "card" ? "card" : "mobile_money", _provider: "flutterwave", _reference: `${tx.id}${tx.flw_ref ? `/${tx.flw_ref}` : ""}`, _amount: Number(tx.amount) };
   let client = context.supabase;
   const serviceKey = await getServiceRoleKey(context.supabase);

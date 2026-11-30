@@ -47,7 +47,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { documentUrl, money, useIdentity } from "@/lib/wcbn";
-import { getCategoryArchetype, type Category } from "@/lib/fees";
+import { feeCoverPeriod, getCategoryArchetype, type Category } from "@/lib/fees";
 import { PeriodFilter, PeriodFilterState, isDateInPeriod } from "@/components/wcbn/period-filter";
 
 function ContributionsErrorComponent({ error, reset }: ErrorComponentProps) {
@@ -624,20 +624,10 @@ function ContributionsAdmin() {
       if (invoiceAmount <= 0) throw new Error("Please specify a valid invoice amount.");
 
       const now = new Date();
-      const periodStart = now.toISOString().slice(0, 10);
-      const periodEnd = new Date(now);
-      if (billingCycle === "annual") {
-        periodEnd.setFullYear(periodEnd.getFullYear() + 1);
-      } else if (billingCycle === "semi_annual") {
-        periodEnd.setMonth(periodEnd.getMonth() + 6);
-      } else {
-        periodEnd.setMonth(periodEnd.getMonth() + 3);
-      }
+      const cover = feeCoverPeriod(now);
 
       const due = new Date(now);
       due.setDate(due.getDate() + (dueDateDays || 30));
-
-      const invNumber = `WCBN-${Date.now().toString().slice(-8)}`;
 
       const { error } = await supabase.from("wcbn_invoices").insert({
         wcbn_member_id: selectedMemberId,
@@ -646,9 +636,8 @@ function ContributionsAdmin() {
         amount: invoiceAmount,
         paid_amount: 0,
         currency_code: invoiceCurrency,
-        invoice_number: invNumber,
-        period_start: periodStart,
-        period_end: periodEnd.toISOString().slice(0, 10),
+        period_start: cover.start,
+        period_end: cover.end,
         due_date: due.toISOString().slice(0, 10),
         status: "issued",
       });

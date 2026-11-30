@@ -18,3 +18,8 @@
 - Course content is never uploaded: lessons store the YouTube / Drive / Docs link and `resolveContent` in `src/lib/learning.ts` turns it into the in-portal player address. Why: media stays on third-party hosts but plays inside the app; add a new host there, not in a page.
 - Lesson completion is written only by the `wcbn_complete_lesson` and `wcbn_submit_quiz` RPCs (members have no write policy on `wcbn_lesson_progress`), and quiz answers are read only through `wcbn_get_quiz`. Why: completion, the in-order rule and quiz marking must not be forgeable from the browser.
 - Who may take a course is decided by `wcbn_can_access_course` (published + member's track in `audience`, or a row in `wcbn_course_assignments`); `wcbn_member_track` mirrors `getCategoryTrack`, so change both together.
+
+## WCBN invoices
+- Invoice numbers (`WCBN-INV-<YY>-<n>`) are assigned only by the `wcbn_invoices_number` insert trigger; never send `invoice_number` on insert. Why: one sequential series per year across onboarding and leadership-issued invoices.
+- A fee covers the financial (calendar) year, extended to the end of the next year from the cutoff month: `wcbn_fee_cover_period` (SQL) and `feeCoverPeriod` in `src/lib/fees.ts` mirror each other, so change both together.
+- A Flutterwave `tx_ref` is the invoice number or `<invoice number>-<suffix>`; match it exactly or with the trailing dash, never by bare prefix. Why: `WCBN-INV-26-1` is a prefix of `WCBN-INV-26-10`.

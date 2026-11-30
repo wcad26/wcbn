@@ -255,3 +255,15 @@ export async function fetchPaymentSettings() {
     bank_accounts: filteredAccounts,
   } as unknown as PaymentSettings;
 }
+
+/** First month (1-12) from which a fee also covers the whole of the following year. Mirrors `wcbn_fee_cover_period` in the database. */
+export const NEXT_YEAR_COVER_FROM_MONTH = 11;
+
+/** Financial-year cover of a fee paid on `on`: the calendar year, or from `on` to the end of next year once the cutoff month is reached. */
+export function feeCoverPeriod(on: Date = new Date()): { start: string; end: string } {
+  const year = on.getFullYear();
+  const late = on.getMonth() + 1 >= NEXT_YEAR_COVER_FROM_MONTH;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const start = late ? `${year}-${pad(on.getMonth() + 1)}-${pad(on.getDate())}` : `${year}-01-01`;
+  return { start, end: `${late ? year + 1 : year}-12-31` };
+}

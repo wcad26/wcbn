@@ -129,7 +129,6 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
       {bank && (
         <div className="border-t border-border p-6">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Landmark className="size-4 text-primary" />Pay by bank transfer</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Use <span className="font-semibold text-foreground">{invoice.invoice_number}</span> as the payment reference.</p>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {bankAccounts!.map((b, i) => (
               <div key={i} className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
