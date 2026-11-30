@@ -345,9 +345,6 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
               <Menu className="size-4" />
             </Button>
             <div className="flex items-center gap-2">
-              <span className="grid size-7 place-items-center rounded-lg gradient-brand text-xs font-bold text-primary-foreground lg:hidden">
-                W
-              </span>
               <h1 className="text-sm sm:text-base font-bold text-foreground truncate">
                 {currentTitle}
               </h1>
@@ -443,15 +440,6 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
                 <span>Impact</span>
               </Link>
 
-              {/* 5. More / Menu */}
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(true)}
-                className="flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition"
-              >
-                <Menu className="size-5" />
-                <span>More</span>
-              </button>
             </>
           ) : (
             <>
