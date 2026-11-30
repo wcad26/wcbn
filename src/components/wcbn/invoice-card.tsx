@@ -147,7 +147,7 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
         </div>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4 print:hidden">
-        <p className="text-xs text-muted-foreground">{note ?? "World Changers Business Network"}</p>
+        <p className={`text-xs ${note ? "font-bold text-primary" : "text-muted-foreground"}`}>{note ?? "World Changers Business Network"}</p>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
           <Button size="sm" variant="outline" onClick={handlePrint}><Printer className="size-4" />Print</Button>
