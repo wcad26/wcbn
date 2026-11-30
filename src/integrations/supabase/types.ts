@@ -4094,7 +4094,7 @@ export type Database = {
           id?: string
           installment_number?: number
           installments_total?: number
-          invoice_number: string
+          invoice_number?: string
           paid_amount?: number
           payment_method?: string | null
           period_end: string
@@ -5025,6 +5025,13 @@ export type Database = {
           _method: string
         }
         Returns: string
+      }
+      wcbn_fee_cover_period: {
+        Args: { _on?: string }
+        Returns: {
+          period_end: string
+          period_start: string
+        }[]
       }
       wcbn_get_quiz: { Args: { _lesson_id: string }; Returns: Json }
       wcbn_has_permission: {
