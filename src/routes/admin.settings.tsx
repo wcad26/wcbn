@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   CreditCard,
+  ChevronDown,
   Edit2,
   Eye,
   EyeOff,
@@ -29,6 +30,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -57,6 +65,14 @@ import {
 type SettingsTab = "categories" | "payments" | "roles";
 
 export const Route = createFileRoute("/admin/settings")({
+  head: () => ({ meta: [
+    { title: "Settings | WCBN Leadership" },
+    { name: "description", content: "Manage WCBN membership categories, payment settings and leadership access." },
+    { property: "og:title", content: "Settings | WCBN Leadership" },
+    { property: "og:description", content: "Manage WCBN membership categories, payment settings and leadership access." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } => {
     const tab = search["tab"] as SettingsTab | undefined;
     if (tab === "categories" || tab === "payments" || tab === "roles") {
@@ -174,6 +190,7 @@ function AdminSettingsPage() {
 function CategoriesTabContent() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryForm>(DEFAULT_CATEGORY_FORM);
   const [newBenefit, setNewBenefit] = useState("");
   const [filterArchetype, setFilterArchetype] = useState<"all" | CategoryArchetype>("all");
@@ -237,6 +254,25 @@ function CategoriesTabContent() {
       if (error) throw error;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "categories"] });
+      queryClient.invalidateQueries({ queryKey: ["wcbn", "categories"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase
+        .from("wcbn_membership_categories")
+        .delete()
+        .eq("id", id)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Category could not be deleted. Check your access and try again.");
+    },
+    onSuccess: () => {
+      setCategoryToDelete(null);
+      toast.success("Membership category deleted.");
       queryClient.invalidateQueries({ queryKey: ["admin", "categories"] });
       queryClient.invalidateQueries({ queryKey: ["wcbn", "categories"] });
     },
@@ -441,14 +477,22 @@ function CategoriesTabContent() {
                         />
                       </td>
                       <td className="p-3.5 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenEdit(cat)}
-                          className="h-7 text-xs gap-1 text-primary hover:bg-primary/10"
-                        >
-                          <Edit2 className="size-3" /> Edit
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" aria-label={`Actions for ${cat.name}`} className="h-7 gap-1 text-xs text-primary hover:bg-primary/10">
+                              Actions <ChevronDown className="size-3" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => handleOpenEdit(cat)}>
+                              <Edit2 /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => setCategoryToDelete(cat)} className="text-destructive focus:text-destructive">
+                              <Trash2 /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
@@ -458,6 +502,24 @@ function CategoriesTabContent() {
           </div>
         )}
       </div>
+
+      <Dialog open={categoryToDelete !== null} onOpenChange={(open) => { if (!open && !deleteMutation.isPending) setCategoryToDelete(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete membership category?</DialogTitle>
+            <DialogDescription>
+              Permanently delete “{categoryToDelete?.name}”? This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleteMutation.isPending} onClick={() => setCategoryToDelete(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={deleteMutation.isPending} onClick={() => { if (categoryToDelete) deleteMutation.mutate(categoryToDelete.id); }}>
+              {deleteMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {deleteMutation.isPending ? "Deleting…" : "Delete category"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit / Add Category Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
