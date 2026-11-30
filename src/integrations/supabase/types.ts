@@ -4060,6 +4060,56 @@ export type Database = {
           },
         ]
       }
+      wcbn_investments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency_code: string
+          fund_manager: string | null
+          fund_name: string
+          id: string
+          invested_on: string
+          notes: string | null
+          status: string
+          updated_at: string
+          wcbn_member_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency_code?: string
+          fund_manager?: string | null
+          fund_name: string
+          id?: string
+          invested_on?: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          wcbn_member_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency_code?: string
+          fund_manager?: string | null
+          fund_name?: string
+          id?: string
+          invested_on?: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          wcbn_member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wcbn_investments_wcbn_member_id_fkey"
+            columns: ["wcbn_member_id"]
+            isOneToOne: false
+            referencedRelation: "wcbn_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wcbn_invoices: {
         Row: {
           amount: number

@@ -46,6 +46,7 @@ import { Route as PortalCovenantRouteImport } from './routes/portal.covenant'
 import { Route as PortalEventsRouteImport } from './routes/portal.events'
 import { Route as PortalJobsRouteImport } from './routes/portal.jobs'
 import { Route as PortalNewsRouteImport } from './routes/portal.news'
+import { Route as PortalPortfolioRouteImport } from './routes/portal.portfolio'
 import { Route as PortalProfileRouteImport } from './routes/portal.profile'
 import { Route as AdminLearningIndexRouteImport } from './routes/admin.learning.index'
 import { Route as AdminLearningCourseIdRouteImport } from './routes/admin.learning.$courseId'
@@ -242,6 +243,11 @@ const PortalNewsRoute = PortalNewsRouteImport.update({
   path: '/news',
   getParentRoute: () => PortalRoute,
 } as any)
+const PortalPortfolioRoute = PortalPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => PortalRoute,
+} as any)
 const PortalProfileRoute = PortalProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/portal/events': typeof PortalEventsRouteWithChildren
   '/portal/jobs': typeof PortalJobsRoute
   '/portal/news': typeof PortalNewsRouteWithChildren
+  '/portal/portfolio': typeof PortalPortfolioRoute
   '/portal/profile': typeof PortalProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/portal/': typeof PortalIndexRoute
@@ -376,6 +383,7 @@ export interface FileRoutesByTo {
   '/portal/events': typeof PortalEventsRouteWithChildren
   '/portal/jobs': typeof PortalJobsRoute
   '/portal/news': typeof PortalNewsRouteWithChildren
+  '/portal/portfolio': typeof PortalPortfolioRoute
   '/portal/profile': typeof PortalProfileRoute
   '/admin': typeof AdminIndexRoute
   '/portal': typeof PortalIndexRoute
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   '/portal/events': typeof PortalEventsRouteWithChildren
   '/portal/jobs': typeof PortalJobsRoute
   '/portal/news': typeof PortalNewsRouteWithChildren
+  '/portal/portfolio': typeof PortalPortfolioRoute
   '/portal/profile': typeof PortalProfileRoute
   '/admin/': typeof AdminIndexRoute
   '/portal/': typeof PortalIndexRoute
@@ -477,6 +486,7 @@ export interface FileRouteTypes {
     | '/portal/events'
     | '/portal/jobs'
     | '/portal/news'
+    | '/portal/portfolio'
     | '/portal/profile'
     | '/admin/'
     | '/portal/'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/portal/events'
     | '/portal/jobs'
     | '/portal/news'
+    | '/portal/portfolio'
     | '/portal/profile'
     | '/admin'
     | '/portal'
@@ -573,6 +584,7 @@ export interface FileRouteTypes {
     | '/portal/events'
     | '/portal/jobs'
     | '/portal/news'
+    | '/portal/portfolio'
     | '/portal/profile'
     | '/admin/'
     | '/portal/'
@@ -866,6 +878,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalNewsRouteImport
       parentRoute: typeof PortalRoute
     }
+    '/portal/portfolio': {
+      id: '/portal/portfolio'
+      path: '/portfolio'
+      fullPath: '/portal/portfolio'
+      preLoaderRoute: typeof PortalPortfolioRouteImport
+      parentRoute: typeof PortalRoute
+    }
     '/portal/profile': {
       id: '/portal/profile'
       path: '/profile'
@@ -1029,6 +1048,7 @@ interface PortalRouteChildren {
   PortalEventsRoute: typeof PortalEventsRouteWithChildren
   PortalJobsRoute: typeof PortalJobsRoute
   PortalNewsRoute: typeof PortalNewsRouteWithChildren
+  PortalPortfolioRoute: typeof PortalPortfolioRoute
   PortalProfileRoute: typeof PortalProfileRoute
   PortalIndexRoute: typeof PortalIndexRoute
   PortalImpactCommitmentRoute: typeof PortalImpactCommitmentRoute
@@ -1046,6 +1066,7 @@ const PortalRouteChildren: PortalRouteChildren = {
   PortalEventsRoute: PortalEventsRouteWithChildren,
   PortalJobsRoute: PortalJobsRoute,
   PortalNewsRoute: PortalNewsRouteWithChildren,
+  PortalPortfolioRoute: PortalPortfolioRoute,
   PortalProfileRoute: PortalProfileRoute,
   PortalIndexRoute: PortalIndexRoute,
   PortalImpactCommitmentRoute: PortalImpactCommitmentRoute,

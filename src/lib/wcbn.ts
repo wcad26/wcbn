@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getCategoryTrack, type MembershipTrack } from "@/lib/fees";
 
 export type Identity = {
   userId: string;
@@ -14,7 +15,7 @@ export type Identity = {
   dcgName: string | null;
   dcgActive: boolean;
   wcaActive: boolean;
-  wcbnMember: { id: string; category: string; status: string; member_type: string; inducted_at: string | null; next_review_date: string | null; covenant_accepted_at: string | null } | null;
+  wcbnMember: { id: string; category: string; status: string; member_type: string; inducted_at: string | null; next_review_date: string | null; covenant_accepted_at: string | null; track: MembershipTrack } | null;
   permissions: string[];
   isStaff: boolean;
 };
@@ -150,7 +151,12 @@ export async function fetchIdentity(): Promise<Identity | null> {
     dcgActive = !!dcgRow?.is_active && !!dcg?.is_active;
   }
 
-  const { data: wcbnMember } = await supabase.from("wcbn_members").select("id, category, status, member_type, inducted_at, next_review_date, covenant_accepted_at").eq("profile_id", user.id).maybeSingle();
+  const { data: wcbnRow } = await supabase.from("wcbn_members").select("id, category, status, member_type, inducted_at, next_review_date, covenant_accepted_at, wcbn_membership_categories(applicant_type, code)").eq("profile_id", user.id).maybeSingle();
+  let wcbnMember: Identity["wcbnMember"] = null;
+  if (wcbnRow) {
+    const { wcbn_membership_categories: memberCategory, ...rest } = wcbnRow;
+    wcbnMember = { ...rest, track: memberTrack(memberCategory as { applicant_type?: string | null; code?: string | null } | null, rest.member_type) };
+  }
 
   const permissions = (roleRows ?? []).flatMap((r) => {
     const role = r.wcbn_roles as { permissions: unknown; is_active: boolean } | null;
@@ -178,10 +184,21 @@ export async function fetchIdentity(): Promise<Identity | null> {
     dcgName,
     dcgActive,
     wcaActive: (member?.status ?? "").toLowerCase() === "active" || (member?.status ?? "").toLowerCase() === "new" || !!member?.id,
-    wcbnMember: wcbnMember ?? null,
+    wcbnMember,
     permissions,
     isStaff,
   };
+}
+
+/** A member's track: the membership category decides; members without one fall back to their stored member type. */
+export function memberTrack(
+  category: { applicant_type?: string | null; code?: string | null } | null | undefined,
+  memberType?: string | null,
+): MembershipTrack {
+  if (category) return getCategoryTrack(category);
+  if (memberType === "mentor") return "mentor";
+  if (memberType === "professional" || memberType === "investor" || memberType === "investor_mentor") return "investor";
+  return "entrepreneur";
 }
 
 export const identityQueryOptions = queryOptions({

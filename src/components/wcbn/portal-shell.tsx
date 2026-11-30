@@ -22,6 +22,7 @@ import {
   Target,
   UserRound,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -42,6 +43,37 @@ const memberLinks = [
   { section: "Account", label: "Finance & Invoices", to: "/portal/contributions", icon: CircleDollarSign },
   { section: "Account", label: "Covenant Charter", to: "/portal/covenant", icon: ScrollText },
   { section: "Account", label: "My profile", to: "/portal/profile", icon: UserRound },
+] as const;
+
+// Investors get their own menu: a portfolio and the network job board instead of business and hiring tools.
+const investorLinks = [
+  { section: "Core", label: "Overview", to: "/portal", icon: BarChart3 },
+  { section: "Core", label: "Portfolio", to: "/portal/portfolio", icon: Wallet },
+  { section: "Core", label: "Learning", to: "/portal/learning", icon: GraduationCap },
+  { section: "Core", label: "Jobs Board", to: "/portal/jobs", icon: Briefcase },
+  { section: "Core", label: "Annual Impact", to: "/portal/impact", icon: FileText },
+  { section: "Core", label: "My professional profile", to: "/portal/business", icon: BriefcaseBusiness },
+  { section: "Gatherings", label: "Events & Sessions", to: "/portal/events", icon: CalendarDays },
+  { section: "Gatherings", label: "News & Updates", to: "/portal/news", icon: Newspaper },
+  { section: "Account", label: "Finance & Invoices", to: "/portal/contributions", icon: CircleDollarSign },
+  { section: "Account", label: "Covenant Charter", to: "/portal/covenant", icon: ScrollText },
+  { section: "Account", label: "My profile", to: "/portal/profile", icon: UserRound },
+] as const;
+
+const memberBottomLinks = [
+  { label: "Home", to: "/portal", icon: BarChart3 },
+  { label: "Business", to: "/portal/business", icon: Building2 },
+  { label: "Jobs", to: "/portal/jobs", icon: Briefcase },
+  { label: "Impact", to: "/portal/impact", icon: Target },
+  { label: "Learning", to: "/portal/learning", icon: GraduationCap },
+] as const;
+
+const investorBottomLinks = [
+  { label: "Home", to: "/portal", icon: BarChart3 },
+  { label: "Portfolio", to: "/portal/portfolio", icon: Wallet },
+  { label: "Learning", to: "/portal/learning", icon: GraduationCap },
+  { label: "Jobs", to: "/portal/jobs", icon: Briefcase },
+  { label: "Impact", to: "/portal/impact", icon: Target },
 ] as const;
 
 const adminLinks = [
@@ -70,8 +102,13 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
   const activated = identity?.wcbnMember?.status === "active";
   const professional = identity?.wcbnMember?.member_type === "professional";
 
+  const investor = identity?.wcbnMember?.track === "investor";
+  const bottomLinks = investor ? investorBottomLinks : memberBottomLinks;
+
   const memberNav = activated
-    ? memberLinks
+    ? investor
+      ? investorLinks
+      : memberLinks
     : [
         {
           section: "Core",
@@ -399,61 +436,21 @@ export function PortalShell({ children, admin = false }: { children: ReactNode; 
         <div className="mx-auto flex max-w-md items-center justify-around">
           {!admin ? (
             <>
-              {/* 1. Dashboard */}
-              <Link
-                to="/portal"
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
-                  path === "/portal" ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <BarChart3 className="size-5" />
-                <span>Home</span>
-              </Link>
-
-              {/* 2. My Business */}
-              <Link
-                to="/portal/business"
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
-                  path.startsWith("/portal/business") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Building2 className="size-5" />
-                <span>Business</span>
-              </Link>
-
-              {/* 3. Jobs */}
-              <Link
-                to="/portal/jobs"
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
-                  path.startsWith("/portal/jobs") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Briefcase className="size-5" />
-                <span>Jobs</span>
-              </Link>
-
-              {/* 4. Impact */}
-              <Link
-                to="/portal/impact"
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
-                  path.startsWith("/portal/impact") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Target className="size-5" />
-                <span>Impact</span>
-              </Link>
-
-              {/* 5. Learning */}
-              <Link
-                to="/portal/learning"
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
-                  path.startsWith("/portal/learning") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <GraduationCap className="size-5" />
-                <span>Learning</span>
-              </Link>
-
+              {bottomLinks.map(({ label, to, icon: Icon }) => {
+                const active = to === "/portal" ? path === "/portal" : path.startsWith(to);
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[11px] font-medium transition ${
+                      active ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="size-5" />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
             </>
           ) : (
             <>

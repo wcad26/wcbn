@@ -163,6 +163,7 @@ export function PortalHome() {
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground truncate">
                 Hello, {firstName}
               </h1>
+              <p className="mt-1 text-sm text-muted-foreground">Welcome to the WCBN portal</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

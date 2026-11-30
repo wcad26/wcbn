@@ -23,3 +23,7 @@
 - Invoice numbers (`WCBN-INV-<YY>-<n>`) are assigned only by the `wcbn_invoices_number` insert trigger; never send `invoice_number` on insert. Why: one sequential series per year across onboarding and leadership-issued invoices.
 - A fee covers the financial (calendar) year, extended to the end of the next year from the cutoff month: `wcbn_fee_cover_period` (SQL) and `feeCoverPeriod` in `src/lib/fees.ts` mirror each other, so change both together.
 - A Flutterwave `tx_ref` is the invoice number or `<invoice number>-<suffix>`; match it exactly or with the trailing dash, never by bare prefix. Why: `WCBN-INV-26-1` is a prefix of `WCBN-INV-26-10`.
+
+## WCBN portal per track
+- The signed-in member's track is `identity.wcbnMember.track` (from `memberTrack` in `src/lib/wcbn.ts`); menus and track-specific pages branch on it, never on `member_type`. Why: investors and mentors share `member_type` but need different portals.
+- Investors use `investorLinks` / `investorBottomLinks` in `portal-shell.tsx`; `/portal/jobs` shows the read-only `JobBoard` for them and the posting tools for others. Their funds live in `wcbn_investments` (own rows only).

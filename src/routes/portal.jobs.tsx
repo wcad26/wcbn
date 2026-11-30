@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MemberPage } from "@/components/wcbn/admin-page";
+import { JobBoard } from "@/components/wcbn/job-board";
 import { MetricCard } from "@/components/wcbn/metric-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,26 @@ import {
   type WcbnJob,
 } from "@/lib/wcbn-jobs";
 
-export const Route = createFileRoute("/portal/jobs")({ component: PortalJobsPage });
+export const Route = createFileRoute("/portal/jobs")({
+  head: () => ({
+    meta: [
+      { title: "Jobs | WCBN" },
+      { name: "description", content: "Job opportunities across World Changers Business Network businesses." },
+      { property: "og:title", content: "Jobs | WCBN" },
+      { property: "og:description", content: "Job opportunities across World Changers Business Network businesses." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: PortalJobsRoute,
+});
+
+// Investors browse the network job board; entrepreneurs manage their own postings.
+function PortalJobsRoute() {
+  const { data: identity, isLoading } = useIdentity();
+  if (isLoading) return null;
+  return identity?.wcbnMember?.track === "investor" ? <JobBoard /> : <PortalJobsPage />;
+}
 
 interface JobFormData {
   business_id: string;
