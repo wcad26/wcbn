@@ -4784,6 +4784,10 @@ export type Database = {
         Args: { _application_id: string }
         Returns: string
       }
+      wcbn_submit_mentor_application: {
+        Args: { _application_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "super_admin" | "regional_admin" | "member" | "dcg_admin"
