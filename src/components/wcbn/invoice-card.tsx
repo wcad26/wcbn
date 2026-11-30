@@ -136,8 +136,8 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
             {bankAccounts!.map((b, i) => (
               <div key={i} className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
                 <p className="font-semibold">{b.bank_name}{b.currency ? ` · ${b.currency}` : ""}</p>
-                <p className="mt-1">{b.account_name}</p>
-                <p className="font-mono text-xs">{b.account_number}</p>
+                <p className="mt-1 font-bold text-primary">{b.account_name}</p>
+                <p className="font-mono text-[0.9rem] font-bold text-primary">{b.account_number}</p>
                 {b.swift && <p className="text-xs text-muted-foreground">SWIFT/BIC: {b.swift}</p>}
                 {b.branch && <p className="text-xs text-muted-foreground">Branch: {b.branch}</p>}
                 {b.instructions && <p className="mt-2 text-xs text-muted-foreground">{b.instructions}</p>}
