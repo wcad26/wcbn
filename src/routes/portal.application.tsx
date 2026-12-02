@@ -24,7 +24,7 @@ import {
   money, uploadDocument,
 } from "@/lib/wcbn";
 import {
-  CYCLES, METHOD_LABELS, annualFee, fetchCategories, fetchExchangeRates, fetchPaymentSettings,
+  CYCLES, METHOD_LABELS, billingFee, fetchCategories, fetchPaymentSettings,
   instalment, getCategoryArchetype, archetypeToDbType, isMentorCategory, getCategoryTrack, TRACK_LABELS,
   type BillingCycle, type PaymentMethod, type CategoryArchetype, type Category
 } from "@/lib/fees";
@@ -407,7 +407,6 @@ function ApplicationPage() {
   const isInitializedRef = useRef(false);
 
   const { data: categories = [] } = useQuery({ queryKey: ["wcbn", "categories"], queryFn: () => fetchCategories() });
-  const { data: exchangeRates = [] } = useQuery({ queryKey: ["wcbn", "exchange-rates"], queryFn: fetchExchangeRates });
   const { data: settings } = useQuery({ queryKey: ["wcbn", "payment-settings"], queryFn: fetchPaymentSettings });
 
   // Scroll to top whenever step changes
@@ -514,7 +513,10 @@ function ApplicationPage() {
   const track = getCategoryTrack(selectedCategory);
   const trackLabel = TRACK_LABELS[track];
   const steps: readonly string[] = isMentor ? MENTOR_STEPS : STEPS;
-  const fee = selectedCategory ? annualFee(selectedCategory, currency, exchangeRates) : null;
+  const billing = selectedCategory ? billingFee(selectedCategory, currency) : null;
+  const fee = billing?.amount ?? null;
+  // Billed currency: the regional one when the category has a fee in it, otherwise the configured one.
+  const feeCurrency = billing?.currency ?? currency;
   const onlineOn = !!settings?.flutterwave_enabled;
 
   const methods: { value: PaymentMethod; icon: typeof Smartphone; on: boolean; hint: string }[] = [
@@ -1400,14 +1402,15 @@ function ApplicationPage() {
                       {isDiasporaApplicant
                         ? "Displaying international & diaspora categories configured for your region."
                         : "Displaying local categories configured for your region."}{" "}
-                      Fees are displayed in your regional currency ({currency}).
+                      Fees are shown in the currency you will be billed in.
                     </p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     {visibleCategories.map((c) => {
                       const on = c.id === categoryId;
-                      const f = annualFee(c, currency, exchangeRates);
+                      const cardFee = billingFee(c, currency);
+                      const f = cardFee?.amount ?? null;
                       const isInv = getCategoryArchetype(c) === "investor_mentor";
                       const cardIsMentor = isMentorCategory(c);
 
@@ -1436,7 +1439,7 @@ function ApplicationPage() {
                                 {TRACK_LABELS[getCategoryTrack(c)]}
                               </span>
                               <span className="text-base font-extrabold text-foreground">
-                                {cardIsMentor ? "No fee" : f != null ? `${money(f, currency)}/yr` : "Dynamic Fee"}
+                                {cardIsMentor ? "No fee" : f != null ? `${money(f, cardFee?.currency ?? currency)}/yr` : "Dynamic Fee"}
                               </span>
                             </div>
 
@@ -1865,7 +1868,7 @@ function ApplicationPage() {
                       <h3 className="text-base font-bold text-foreground">1. Select Your Payment Plan</h3>
                       <p className="text-xs text-muted-foreground">
                         Membership tier: <strong className="text-foreground">{selectedCategory?.name}</strong> · Base fee:{" "}
-                        <strong className="text-primary">{fee != null ? `${money(fee, currency)}/year` : "Calculated"}</strong>
+                        <strong className="text-primary">{fee != null ? `${money(fee, feeCurrency)}/year` : "Calculated"}</strong>
                       </p>
                     </div>
 
@@ -1875,8 +1878,8 @@ function ApplicationPage() {
                         value={cycle}
                         onChange={(v) => setCycle(v as typeof cycle)}
                         options={CYCLES.map((c) => {
-                          const partAmt = fee != null ? instalment(fee, c.value, currency) : null;
-                          const amt = partAmt != null ? money(partAmt, currency) : "—";
+                          const partAmt = fee != null ? instalment(fee, c.value, feeCurrency) : null;
+                          const amt = partAmt != null ? money(partAmt, feeCurrency) : "—";
                           return {
                             value: c.value,
                             title: c.label,
@@ -1894,7 +1897,7 @@ function ApplicationPage() {
                           <div>
                             <h4 className="text-sm font-bold text-foreground">Annual One-Time Fee</h4>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              This strategic membership tier is billed on an annual one-time basis ({fee != null ? money(fee, currency) : ""}).
+                              This strategic membership tier is billed on an annual one-time basis ({fee != null ? money(fee, feeCurrency) : ""}).
                             </p>
                           </div>
                         </div>
@@ -1928,7 +1931,7 @@ function ApplicationPage() {
                                       : `In ${i * 3} months`}
                                   </td>
                                   <td className="py-1.5 font-bold text-foreground">
-                                    {money(instalment(fee, cycle, currency), currency)}
+                                    {money(instalment(fee, cycle, feeCurrency), feeCurrency)}
                                   </td>
                                 </tr>
                               ))}
@@ -2213,7 +2216,7 @@ function ApplicationPage() {
                       </p>
                     </div>
                     <span className="border-t border-border pt-3 text-2xl font-black text-primary sm:shrink-0 sm:border-0 sm:pt-0">
-                      {fee != null ? money(instalment(fee, cycle, currency), currency) : "—"}
+                      {fee != null ? money(instalment(fee, cycle, feeCurrency), feeCurrency) : "—"}
                     </span>
                   </div>
                 </div>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-import { feeCoverPeriod, getApplicationTrack, getCategoryArchetype, getCategoryTrack, isMentorCategory } from "@/lib/fees";
+import { accountsForCurrency, billingFee, feeCoverPeriod, getApplicationTrack, getCategoryArchetype, getCategoryTrack, isMentorCategory } from "@/lib/fees";
 
 describe("membership tracks", () => {
   it("treats a mentor category as its own fee-free track", () => {
@@ -39,5 +39,33 @@ describe("fee cover period", () => {
   it("covers to the end of the following year when paid from November", () => {
     expect(feeCoverPeriod(new Date(2026, 10, 30))).toEqual({ start: "2026-11-30", end: "2027-12-31" });
     expect(feeCoverPeriod(new Date(2026, 11, 20))).toEqual({ start: "2026-12-20", end: "2027-12-31" });
+  });
+});
+
+describe("fee currency", () => {
+  it("bills the regional currency when the category has a fee in it", () => {
+    expect(billingFee({ fees: { XAF: 25000, EUR: 45 } }, "EUR")).toEqual({ amount: 45, currency: "EUR" });
+  });
+
+  it("bills the configured fee unconverted when the regional currency is not configured", () => {
+    expect(billingFee({ fees: { XAF: 25000 } }, "EUR")).toEqual({ amount: 25000, currency: "XAF" });
+    expect(billingFee({ fees: { XAF: 25000 } }, "USD")).toEqual({ amount: 25000, currency: "XAF" });
+    expect(billingFee({ fees: { XAF: 25000 } }, "XAF")).toEqual({ amount: 25000, currency: "XAF" });
+  });
+
+  it("has no fee when none is configured", () => {
+    expect(billingFee({ fees: {} }, "XAF")).toBeNull();
+  });
+
+  it("shows every member the same account when only one is configured", () => {
+    const momo = { bank_name: "MTN MOMO", account_name: "A", account_number: "1", currency: "XAF" };
+    expect(accountsForCurrency([momo], "XAF")).toEqual([momo]);
+    expect(accountsForCurrency([momo], "EUR")).toEqual([momo]);
+  });
+
+  it("shows only the account for the invoice currency when one is configured", () => {
+    const xaf = { bank_name: "MTN MOMO", account_name: "A", account_number: "1", currency: "XAF" };
+    const eur = { bank_name: "Euro Bank", account_name: "B", account_number: "2", currency: "EUR" };
+    expect(accountsForCurrency([xaf, eur], "EUR")).toEqual([eur]);
   });
 });

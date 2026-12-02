@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Landmark, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money } from "@/lib/wcbn";
-import { CYCLES, METHOD_LABELS, type BankAccount, type PaymentMethod } from "@/lib/fees";
+import { CYCLES, METHOD_LABELS, accountsForCurrency, type BankAccount, type PaymentMethod } from "@/lib/fees";
 
 export type InvoiceRow = {
   id: string; invoice_number: string; amount: number; paid_amount: number; currency_code: string; status: string;
@@ -133,7 +133,7 @@ export function InvoiceCard({ invoice, memberName, bankAccounts, note, showBank 
         <div className="border-t border-border p-6">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Landmark className="size-4 text-primary" />Pay by bank transfer</h3>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {bankAccounts!.map((b, i) => (
+            {accountsForCurrency(bankAccounts, invoice.currency_code).map((b, i) => (
               <div key={i} className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
                 <p className="font-semibold">{b.bank_name}{b.currency ? ` · ${b.currency}` : ""}</p>
                 <p className="mt-1 font-bold text-primary">{b.account_name}</p>

@@ -166,45 +166,36 @@ export type ExchangeRate = {
   is_active: boolean;
 };
 
-/** Annual fee for a currency; mirrors the database rule (direct fee first, then exchange-rate conversion happens server side). */
-export function annualFee(category: Category, currency: string, rates: ExchangeRate[] = []) {
-  if (!category || !category.fees) return null;
-  const v = category.fees[currency];
-  if (typeof v === "number" && v > 0) return v;
-  if (v && Number(v) > 0) return Number(v);
+/** Currencies tried, in order, when a category has no fee in the member's regional currency. Mirrors `wcbn_create_onboarding_invoices`; change both together. */
+export const FALLBACK_FEE_CURRENCIES = ["XAF", "USD", "EUR"] as const;
 
-  // If no direct fee configured for this currency, convert using active exchange rates
-  if (rates && rates.length > 0) {
-    // 1. Direct rate: base in category fees -> quote = applicant's currency
-    for (const r of rates) {
-      if (r.quote_code === currency && category.fees[r.base_code]) {
-        const baseFee = Number(category.fees[r.base_code]);
-        const rate = r.mid ?? r.ask;
-        if (baseFee > 0 && rate > 0) {
-          const converted = baseFee * rate;
-          return currency === "XAF" ? Math.round(converted) : Math.round(converted * 100) / 100;
-        }
-      }
-    }
-    // 2. Inverse rate: base = applicant's currency -> quote in category fees
-    for (const r of rates) {
-      if (r.base_code === currency && category.fees[r.quote_code]) {
-        const quoteFee = Number(category.fees[r.quote_code]);
-        const rate = r.mid ?? r.ask;
-        if (quoteFee > 0 && rate > 0) {
-          const converted = quoteFee / rate;
-          return currency === "XAF" ? Math.round(converted) : Math.round(converted * 100) / 100;
-        }
-      }
-    }
-  }
-
-  // Fallback to primary configured fee (XAF, then USD, then EUR, then first available)
-  const fallbackKey = ["XAF", "USD", "EUR"].find((k) => category.fees[k]) ?? Object.keys(category.fees)[0];
-  if (fallbackKey && category.fees[fallbackKey]) {
-    return Number(category.fees[fallbackKey]);
+/**
+ * The fee a member is billed and the currency it is billed in: the category's fee in the member's
+ * regional currency when one is set, otherwise the category's configured fee as it stands (never converted),
+ * so every member pays the same amount into the same account.
+ */
+export function billingFee(category: Pick<Category, "fees"> | null | undefined, regionCurrency: string): { amount: number; currency: string } | null {
+  const fees = category?.fees;
+  if (!fees) return null;
+  const amountFor = (code: string) => {
+    const n = Number(fees[code]);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const direct = amountFor(regionCurrency);
+  if (direct != null) return { amount: direct, currency: regionCurrency };
+  const others = Object.keys(fees).filter((k) => !(FALLBACK_FEE_CURRENCIES as readonly string[]).includes(k)).sort();
+  for (const code of [...FALLBACK_FEE_CURRENCIES, ...others]) {
+    const amount = amountFor(code);
+    if (amount != null) return { amount, currency: code };
   }
   return null;
+}
+
+/** Accounts to show on an invoice: those set up for its currency (or for no currency), or every account when none match. */
+export function accountsForCurrency(accounts: BankAccount[] | null | undefined, currency: string): BankAccount[] {
+  const all = accounts ?? [];
+  const matching = all.filter((a) => !a.currency || a.currency.trim().toUpperCase() === currency.toUpperCase());
+  return matching.length > 0 ? matching : all;
 }
 
 export function instalment(annual: number, cycle: BillingCycle, currency: string) {
