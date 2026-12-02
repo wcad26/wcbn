@@ -25,7 +25,7 @@
 - A Flutterwave `tx_ref` is the invoice number or `<invoice number>-<suffix>`; match it exactly or with the trailing dash, never by bare prefix. Why: `WCBN-INV-26-1` is a prefix of `WCBN-INV-26-10`.
 - The billed currency is the member's regional currency only when the category has a fee in it; otherwise the category's configured fee is billed unconverted: `billingFee` in `src/lib/fees.ts` mirrors `wcbn_create_onboarding_invoices`, so change both together. Why: every member must be able to pay into the configured account; never convert with exchange rates.
 - Invoice account details go through `accountsForCurrency` (accounts for the invoice currency, or all when none match).
-- The `wcbn_members` insert policy admits WCA members whose status is `active` or `new`.
+- The `wcbn_members` insert policy checks ownership of the WCA member record, never its status. Why: registration eligibility must not depend on WCA membership status.
 
 ## WCBN portal per track
 - The signed-in member's track is `identity.wcbnMember.track` (from `memberTrack` in `src/lib/wcbn.ts`); menus and track-specific pages branch on it, never on `member_type`. Why: investors and mentors share `member_type` but need different portals.
