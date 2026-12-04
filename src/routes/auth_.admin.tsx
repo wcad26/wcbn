@@ -1,15 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { signInWithPhone } from "@/lib/auth.functions";
+import { signInWithIdentifier } from "@/lib/sign-in";
 
 export const Route = createFileRoute("/auth_/admin")({
   head: () => ({ meta: [
     { title: "Leadership sign in | WCBN" },
-    { name: "description", content: "Secure sign in for World Changers Business Network leadership to manage members, businesses and contributions." },
+    { name: "description", content: "Secure email or phone sign in for WCBN leadership to manage members, businesses and fees." },
     { property: "og:title", content: "WCBN leadership sign in" },
     { property: "og:description", content: "Restricted access for WCBN administrators, validators, committee members and finance." },
     { property: "og:type", content: "website" },
@@ -20,7 +23,8 @@ export const Route = createFileRoute("/auth_/admin")({
 
 function AdminAuth() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const signInByPhone = useServerFn(signInWithPhone);
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,11 +33,11 @@ function AdminAuth() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(null);
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (signInError || !data.user) { setBusy(false); setError(signInError?.message ?? "Sign in failed."); return; }
+    const { user, error: signInError } = await signInWithIdentifier(identifier, password, signInByPhone);
+    if (signInError || !user) { setBusy(false); setError(signInError ?? "Sign in failed."); return; }
     const [{ data: roles }, { data: isSuper }] = await Promise.all([
-      supabase.from("wcbn_user_roles").select("id").eq("user_id", data.user.id).eq("is_active", true).limit(1),
-      supabase.rpc("is_super_admin_user", { _user_id: data.user.id }),
+      supabase.from("wcbn_user_roles").select("id").eq("user_id", user.id).eq("is_active", true).limit(1),
+      supabase.rpc("is_super_admin_user", { _user_id: user.id }),
     ]);
     setBusy(false);
     if (!roles?.length && isSuper !== true) {
@@ -50,11 +54,11 @@ function AdminAuth() {
       <div className="relative w-full max-w-md rounded-3xl border border-border/40 bg-card p-8 shadow-card">
         <span className="grid size-12 place-items-center rounded-2xl gradient-brand text-primary-foreground"><ShieldCheck /></span>
         <h1 className="mt-6 text-2xl font-bold">WCBN leadership portal</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Restricted access. Sign in with your World Changers Association credentials; your WCBN role decides what you can manage.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Restricted access. Use your WCA email address or profile phone number; your WCBN role decides what you can manage.</p>
         <form onSubmit={submit} className="mt-8 space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="admin-email">Email address</Label>
-            <Input id="admin-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Label htmlFor="admin-identifier">Email or phone number</Label>
+            <Input id="admin-identifier" type="text" autoComplete="username" required maxLength={255} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Email or phone number" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="admin-password">Password</Label>

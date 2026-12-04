@@ -14,3 +14,4 @@
 
 - [x] Two membership tracks: business owner vs professional (application, member portal, admin validation, public directory)
 - [x] Learning: leadership builds courses (video, slides, documents, quizzes) from YouTube / Drive links played inside the portal; availability per track or per member; member study page with lesson, course and quiz tracking; Learning entry in the side menu and the mobile bottom bar
+- [x] Email or WCA profile phone sign-in for members and leadership, with private phone-to-email lookup

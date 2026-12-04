@@ -5241,6 +5241,7 @@ export type Database = {
         Args: { _permission: string; _user_id: string }
         Returns: boolean
       }
+      wcbn_login_email_for_phone: { Args: { _phone: string }; Returns: string }
       wcbn_member_track: { Args: { _member_id: string }; Returns: string }
       wcbn_my_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       wcbn_submit_application: {
