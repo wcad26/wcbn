@@ -30,7 +30,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { money, uploadDocument, useIdentity } from "@/lib/wcbn";
 import { InvoiceCard, type InvoiceRow } from "@/components/wcbn/invoice-card";
-import { fetchPaymentSettings } from "@/lib/fees";
+import { canUploadProof, fetchPaymentSettings, proofState } from "@/lib/fees";
+import { PaymentProofDialog, ProofStateBadge, type ProofInvoice } from "@/components/wcbn/payment-proof-dialog";
 
 export const Route = createFileRoute("/portal/contributions")({ component: ContributionsPage });
 
@@ -46,6 +47,7 @@ function ContributionsPage() {
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [proof, setProof] = useState<File | null>(null);
+  const [proofInvoice, setProofInvoice] = useState<ProofInvoice | null>(null);
 
   const { data: settings } = useQuery({
     queryKey: ["wcbn", "payment-settings"],
@@ -58,13 +60,13 @@ function ContributionsPage() {
     queryFn: async () => {
       const invoices = await supabase
         .from("wcbn_invoices")
-        .select("*, wcbn_membership_categories(name), wcbn_payments(id, amount, status, reference, method, paid_at)")
+        .select("*, wcbn_membership_categories(name), wcbn_payments(id, amount, status, reference, method, paid_at, created_at)")
         .eq("wcbn_member_id", wcbnId!)
         .order("due_date", { ascending: false });
 
       return {
         invoices: (invoices.data ?? []) as (InvoiceRow & {
-          wcbn_payments: { id: string; amount: number; status: string; reference: string | null; method: string | null }[] | null;
+          wcbn_payments: { id: string; amount: number; status: string; reference: string | null; method: string | null; created_at: string }[] | null;
         })[],
       };
     },
@@ -279,6 +281,7 @@ function ContributionsPage() {
               const isPaid = inv.status === "paid";
               const isPastDue = !isPaid && inv.due_date < today;
               const remaining = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
+              const proof = proofState(inv, inv.wcbn_payments);
 
               return (
                 <div
@@ -307,7 +310,7 @@ function ContributionsPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/60">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/60">
                       <div className="sm:text-right">
                         <p className="text-base sm:text-lg font-bold text-foreground">
                           {money(Number(inv.amount), inv.currency_code)}
@@ -317,6 +320,14 @@ function ContributionsPage() {
                         </p>
                       </div>
 
+                      {canUploadProof(proof) ? (
+                        <Button size="sm" className="rounded-xl text-xs h-8 gap-1.5" onClick={() => setProofInvoice(inv)}>
+                          <FileUp className="size-3.5" />
+                          <span>{proof === "declined" ? "Upload again" : "Upload confirmation"}</span>
+                        </Button>
+                      ) : proof === "under_review" ? (
+                        <ProofStateBadge state="under_review" />
+                      ) : null}
                       <Button
                         size="sm"
                         variant="outline"
@@ -354,6 +365,13 @@ function ContributionsPage() {
           </div>
         )}
       </section>
+
+      <PaymentProofDialog
+        invoice={proofInvoice}
+        userId={identity?.userId}
+        onClose={() => setProofInvoice(null)}
+        onDone={() => queryClient.invalidateQueries({ queryKey: ["portal", "contributions"] })}
+      />
 
       {/* Invoice View / Print Modal */}
       <Dialog

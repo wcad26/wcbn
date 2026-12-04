@@ -26,10 +26,12 @@ import {
 import {
   CYCLES, METHOD_LABELS, billingFee, fetchCategories, fetchPaymentSettings,
   instalment, getCategoryArchetype, archetypeToDbType, isMentorCategory, getCategoryTrack, TRACK_LABELS,
-  type BillingCycle, type PaymentMethod, type CategoryArchetype, type Category
+  type BillingCycle, type PaymentMethod, type CategoryArchetype, type Category,
+  canUploadProof, proofState,
 } from "@/lib/fees";
 import { startOnboardingPayment, verifyFlutterwavePayment, sanitizeMobileMoneyPhone } from "@/lib/payments.functions";
 import { InvoiceCard, type InvoiceRow } from "@/components/wcbn/invoice-card";
+import { PaymentProofDialog, ProofStateBadge, type ProofInvoice } from "@/components/wcbn/payment-proof-dialog";
 import { PayDialog } from "@/components/wcbn/pay-dialog";
 
 export const Route = createFileRoute("/portal/application")({ component: ApplicationPage });
@@ -425,9 +427,9 @@ function ApplicationPage() {
         ? await supabase.from("wcbn_application_stages").select("*").eq("application_id", application.id).order("created_at")
         : { data: [] };
       const invoices = application
-        ? await supabase.from("wcbn_invoices").select("*, wcbn_membership_categories(name), wcbn_payments(id, status, reference, created_at)").eq("application_id", application.id).order("installment_number")
+        ? await supabase.from("wcbn_invoices").select("*, wcbn_membership_categories(name), wcbn_payments(id, status, reference, created_at, notes)").eq("application_id", application.id).order("installment_number")
         : { data: [] };
-      return { application, stages: stages.data ?? [], invoices: (invoices.data ?? []) as (InvoiceRow & { wcbn_payments: { id: string; status: string; reference: string | null }[] | null })[] };
+      return { application, stages: stages.data ?? [], invoices: (invoices.data ?? []) as (InvoiceRow & { wcbn_payments: { id: string; status: string; reference: string | null; created_at: string; notes: string | null }[] | null })[] };
     },
   });
 
@@ -760,6 +762,7 @@ function ApplicationPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const [proofInvoice, setProofInvoice] = useState<ProofInvoice | null>(null);
   const declared = (firstInvoice?.wcbn_payments ?? []).some((p) => p.status === "pending" || p.status === "declared");
 
   const declareTransfer = useMutation({
@@ -874,6 +877,12 @@ function ApplicationPage() {
         if (n === "MTN" || n === "ORANGE") setMomoNetwork(n);
       }}
     />
+    <PaymentProofDialog
+      invoice={proofInvoice}
+      userId={identity?.userId}
+      onClose={() => setProofInvoice(null)}
+      onDone={() => queryClient.invalidateQueries({ queryKey: ["portal"] })}
+    />
     <MemberPage
       title="WCBN Registration"
       description={
@@ -908,21 +917,29 @@ function ApplicationPage() {
               }
             />
 
-            {(firstInvoice.installments_total ?? 1) > 1 && (data?.invoices?.length ?? 0) > 1 && (
-              <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Instalment Schedule</h3>
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                        <th className="pb-2">Instalment</th>
-                        <th className="pb-2">Due Date</th>
-                        <th className="pb-2">Amount</th>
-                        <th className="pb-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {data?.invoices?.map((inv) => (
+            <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                {(data?.invoices?.length ?? 0) > 1 ? "Instalment Schedule" : "Payment Confirmation"}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                After paying, upload your payment confirmation against the instalment so finance can validate it.
+              </p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                      <th className="pb-2">Instalment</th>
+                      <th className="pb-2">Due Date</th>
+                      <th className="pb-2">Amount</th>
+                      <th className="pb-2">Status</th>
+                      <th className="pb-2 text-right">Payment confirmation</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {data?.invoices?.map((inv) => {
+                      const state = proofState(inv, inv.wcbn_payments);
+                      const declinedNote = state === "declined" ? [...(inv.wcbn_payments ?? [])].sort((x, y) => y.created_at.localeCompare(x.created_at))[0]?.notes : null;
+                      return (
                         <tr key={inv.id}>
                           <td className="py-2.5 font-medium">
                             {inv.installment_number} of {inv.installments_total}
@@ -930,21 +947,30 @@ function ApplicationPage() {
                           <td className="py-2.5 text-muted-foreground">{inv.due_date}</td>
                           <td className="py-2.5 font-semibold">{money(Number(inv.amount), inv.currency_code)}</td>
                           <td className="py-2.5">
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${
-                                inv.status === "paid" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
-                              }`}
-                            >
-                              {inv.status}
-                            </span>
+                            {state === "open" ? (
+                              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize text-muted-foreground">{inv.status}</span>
+                            ) : (
+                              <ProofStateBadge state={state} />
+                            )}
+                            {declinedNote && <p className="mt-1 max-w-48 text-[11px] text-muted-foreground">{declinedNote}</p>}
+                          </td>
+                          <td className="py-2.5 text-right">
+                            {canUploadProof(state) ? (
+                              <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setProofInvoice(inv)}>
+                                <FileUp className="size-3.5" />
+                                {state === "declined" ? "Upload again" : "Upload"}
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">{state === "paid" ? "Validated" : "Sent to finance"}</span>
+                            )}
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            )}
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
             {firstInvoice.payment_method !== "bank_transfer" && (
             <section className="rounded-3xl border border-border bg-card p-6 shadow-card space-y-6">

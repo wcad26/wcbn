@@ -27,6 +27,7 @@ import {
   EVENT_FIELDS,
   eventDate,
   eventPlace,
+  meetingLink,
   isUpcoming,
   type WcbnEvent,
 } from "@/lib/wcbn-content";
@@ -281,15 +282,15 @@ export function PortalEventsPage() {
                   {/* Card Actions */}
                   <div className="p-5 pt-0 space-y-2.5">
                     {/* Dedicated Join Online Button if URL is present */}
-                    {e.virtual_url && activeTab !== "past" && (
+                    {meetingLink(e.virtual_url) && activeTab !== "past" && (
                       <Button
                         asChild
                         size="sm"
                         className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold shadow-sm h-10"
                       >
-                        <a href={e.virtual_url} target="_blank" rel="noreferrer">
+                        <a href={meetingLink(e.virtual_url)!} target="_blank" rel="noreferrer">
                           <Video className="size-4" />
-                          <span>Connect to Online Event</span>
+                          <span>Connect to Meeting</span>
                           <ExternalLink className="size-3.5 opacity-80" />
                         </a>
                       </Button>

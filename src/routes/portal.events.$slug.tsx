@@ -31,6 +31,7 @@ import {
   EVENT_FIELDS,
   eventDate,
   eventPlace,
+  meetingLink,
   type WcbnEvent,
 } from "@/lib/wcbn-content";
 
@@ -191,7 +192,7 @@ export function PortalEventDetailPage() {
         {/* Left Column: Event Body & Live Connection */}
         <div className="space-y-6 lg:col-span-8">
           {/* Virtual Connection Banner */}
-          {event.virtual_url && (
+          {meetingLink(event.virtual_url) && (
             <div className="rounded-3xl border-2 border-emerald-500/40 bg-emerald-500/10 p-6 shadow-md space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -200,7 +201,7 @@ export function PortalEventDetailPage() {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                      <span>Online Session Link Available</span>
+                      <span>Webinar / Online Meeting</span>
                       {isToday && (
                         <span className="rounded-full bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 animate-pulse">
                           Live Today
@@ -208,7 +209,7 @@ export function PortalEventDetailPage() {
                       )}
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Connect directly to the virtual meeting room below.
+                      The button opens the meeting in a new tab.
                     </p>
                   </div>
                 </div>
@@ -218,9 +219,9 @@ export function PortalEventDetailPage() {
                   size="lg"
                   className="rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 shadow-md px-6"
                 >
-                  <a href={event.virtual_url} target="_blank" rel="noreferrer">
+                  <a href={meetingLink(event.virtual_url)!} target="_blank" rel="noreferrer">
                     <Video className="size-5" />
-                    <span>Join Online Event Now</span>
+                    <span>Connect to Meeting</span>
                     <ExternalLink className="size-4 opacity-80" />
                   </a>
                 </Button>

@@ -258,3 +258,67 @@ export function feeCoverPeriod(on: Date = new Date()): { start: string; end: str
   const start = late ? `${year}-${pad(on.getMonth() + 1)}-${pad(on.getDate())}` : `${year}-01-01`;
   return { start, end: `${late ? year + 1 : year}-12-31` };
 }
+
+/** Track of a member for the leadership pages: the assigned category decides, then the application, then the stored member type. */
+export function resolveMemberTrack(
+  member: Parameters<typeof resolveMemberArchetype>[0],
+  categories?: Parameters<typeof resolveMemberArchetype>[1],
+  application?: Parameters<typeof resolveMemberArchetype>[2],
+): MembershipTrack {
+  const category =
+    member.wcbn_membership_categories ??
+    categories?.find((c) => c.id === member.category_id) ??
+    (member.category
+      ? categories?.find(
+          (c) => c.name?.toLowerCase() === member.category?.toLowerCase() || c.code?.toLowerCase() === member.category?.toLowerCase(),
+        )
+      : undefined);
+  if (category) return getCategoryTrack(category);
+  const data = (application?.applicant_data ?? {}) as Record<string, unknown>;
+  if (data["track"] === "mentor" || application?.applicant_type === "mentor" || member.member_type === "mentor") return "mentor";
+  return resolveMemberArchetype(member, categories, application) === "investor_mentor" ? "investor" : "entrepreneur";
+}
+
+export const TRACK_NAMES: Record<MembershipTrack, { one: string; many: string; icon: string }> = {
+  entrepreneur: { one: "Entrepreneur", many: "Entrepreneurs", icon: "🚀" },
+  investor: { one: "Investor", many: "Investors", icon: "💎" },
+  mentor: { one: "Mentor", many: "Mentors", icon: "🎓" },
+};
+
+/** Where a payment confirmation for an invoice stands, from the member's side. */
+export type ProofState = "paid" | "under_review" | "declined" | "open";
+
+export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
+const PROOF_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "gif", "pdf"];
+export const PROOF_ACCEPT = "image/*,application/pdf";
+
+export function isPendingPayment(status: string | null | undefined) {
+  return status === "pending" || status === "declared";
+}
+
+export function proofState(
+  invoice: { status: string; amount: number | string; paid_amount: number | string },
+  payments: { status: string; created_at?: string | null }[] | null | undefined,
+): ProofState {
+  if (invoice.status === "paid" || (Number(invoice.amount) > 0 && Number(invoice.paid_amount) >= Number(invoice.amount))) return "paid";
+  const list = payments ?? [];
+  if (list.some((p) => isPendingPayment(p.status))) return "under_review";
+  const latest = [...list].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
+  if (latest && (latest.status === "failed" || latest.status === "rejected")) return "declined";
+  return "open";
+}
+
+/** A member may send a confirmation only while the instalment is unpaid and nothing is waiting for finance. */
+export function canUploadProof(state: ProofState) {
+  return state === "open" || state === "declined";
+}
+
+/** Returns the reason a payment confirmation file is refused, or null when it is accepted (image or PDF, up to 10 MB). */
+export function validateProofFile(file: { name: string; type: string; size: number }): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const okType = file.type.startsWith("image/") || file.type === "application/pdf" || (!file.type && PROOF_EXTENSIONS.includes(ext));
+  if (!okType) return "Upload a screenshot, photo or PDF of your payment confirmation.";
+  if (file.size <= 0) return "This file is empty.";
+  if (file.size > PROOF_MAX_BYTES) return "The file is larger than 10 MB.";
+  return null;
+}

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,7 +31,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminPage } from "@/components/wcbn/admin-page";
+import { AdminFilterBar, AdminPage } from "@/components/wcbn/admin-page";
+import { TrackFilter, type TrackFilterValue } from "@/components/wcbn/track";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -124,7 +125,7 @@ function ApplicationsPipeline() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [trackFilter, setTrackFilter] = useState<"all" | MembershipTrack>("all");
+  const [trackFilter, setTrackFilter] = useState<TrackFilterValue>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [period, setPeriod] = useState<PeriodFilterState>({ preset: "all" });
@@ -392,6 +393,14 @@ function ApplicationsPipeline() {
     ["draft", "submitted", "in_review", "applied"].includes(a.status)
   ).length;
   const approvedCount = applications.filter((a) => a.status === "approved").length;
+  const trackOf = (a: (typeof applications)[number]) => {
+    const id = appCategoryId(a);
+    return getApplicationTrack(a, id ? categoryMap.get(id) : null);
+  };
+  // Mentors are never activated by payment: these wait for a leadership decision.
+  const mentorsToValidate = applications.filter((a) => ["submitted", "in_review", "applied"].includes(a.status) && trackOf(a) === "mentor").length;
+  // Paid tracks activate on payment: these have an invoice but no validated payment yet.
+  const awaitingPayment = applications.filter((a) => ["submitted", "in_review", "applied"].includes(a.status) && trackOf(a) !== "mentor").length;
   const rejectedCount = applications.filter((a) => a.status === "rejected").length;
 
   // Helper for Status Badge
@@ -884,6 +893,96 @@ function ApplicationsPipeline() {
       description="Inspect incoming candidates across Entrepreneur and Investor/Mentor tracks, filter by stage or period, and decide on admissions."
     >
       <div className="space-y-6">
+        <AdminFilterBar>
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Search input */}
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search applicant, venture, email, WCA ID..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              {/* Period Filter */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">Date:</span>
+                <PeriodFilter value={period} onChange={setPeriod} />
+              </div>
+            </div>
+
+            {/* Track, Status, and Category Selectors */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <TrackFilter value={trackFilter} onChange={setTrackFilter} />
+
+                {/* Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Under Review / Pending</option>
+                  <option value="approved">Validated / Inducted</option>
+                  <option value="rejected">Declined</option>
+                  <option value="draft">Draft</option>
+                </select>
+
+                {/* Category Filter */}
+                {categories.length > 0 && (
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <span className="text-xs text-muted-foreground">
+                Showing <strong>{filteredApplications.length}</strong> of {applications.length}
+              </span>
+            </div>
+          </div>
+        </AdminFilterBar>
+
+        {(mentorsToValidate > 0 || awaitingPayment > 0) && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {mentorsToValidate > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTrackFilter("mentor");
+                  setStatusFilter("pending");
+                }}
+                className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-left transition hover:bg-amber-500/15"
+              >
+                <p className="text-sm font-bold text-foreground">🎓 {mentorsToValidate} mentor{mentorsToValidate === 1 ? "" : "s"} to validate</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">No fee applies. Their portal stays locked until you decide. Show them →</p>
+              </button>
+            )}
+            {awaitingPayment > 0 && (
+              <Link
+                to="/admin/contributions"
+                className="rounded-2xl border border-border bg-card p-4 text-left shadow-card transition hover:border-primary/40"
+              >
+                <p className="text-sm font-bold text-foreground">{awaitingPayment} applicant{awaitingPayment === 1 ? "" : "s"} awaiting fee payment</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Entrepreneurs and investors are activated when finance validates their payment. Open Finance →</p>
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* KPI Summary Banner */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
@@ -926,104 +1025,6 @@ function ApplicationsPipeline() {
         {/* Master Applications Table Section */}
         <div className="rounded-3xl border border-border bg-card shadow-card overflow-hidden">
           {/* Filter Bar */}
-          <div className="p-5 border-b border-border space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Search input */}
-              <div className="relative w-full sm:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search applicant, venture, email, WCA ID..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 text-xs"
-                />
-              </div>
-
-              {/* Period Filter */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Date:</span>
-                <PeriodFilter value={period} onChange={setPeriod} />
-              </div>
-            </div>
-
-            {/* Track, Status, and Category Selectors */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center rounded-xl bg-muted/60 p-1 border border-border text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("all")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    All Tracks
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("entrepreneur")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "entrepreneur" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    🚀 Entrepreneurs
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("investor")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "investor" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    💎 Investors
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("mentor")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "mentor" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    🎓 Mentors
-                  </button>
-                </div>
-
-                {/* Status Filter */}
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="pending">Under Review / Pending</option>
-                  <option value="approved">Validated / Inducted</option>
-                  <option value="rejected">Declined</option>
-                  <option value="draft">Draft</option>
-                </select>
-
-                {/* Category Filter */}
-                {categories.length > 0 && (
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
-                  >
-                    <option value="all">All Categories</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              <span className="text-xs text-muted-foreground">
-                Showing <strong>{filteredApplications.length}</strong> of {applications.length}
-              </span>
-            </div>
-          </div>
-
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">

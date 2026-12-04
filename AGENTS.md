@@ -35,3 +35,11 @@
 - Leadership (`finance.manage`) owns `wcbn_funds` and decides subscriptions in `/admin/funds`; investors only read funds that are open or closed.
 - Investors write `wcbn_fund_subscriptions` only through the `wcbn_subscribe_to_fund` / `wcbn_cancel_fund_subscription` RPCs (no member write policy). Why: track, fund status, minimum and the pending-only cancel rule must not be forgeable from the browser.
 - Only `confirmed` subscriptions count as invested (`confirmedAmount` in `src/lib/portfolio.ts`); a subscription's currency is its fund's.
+
+## WCBN admin and payment confirmations
+- Leadership pages read a member's track through `resolveMemberTrack` and show it with `TrackBadge` / `TrackFilter` (`src/components/wcbn/track.tsx`); never the two-way `resolveMemberArchetype`. Why: investors and mentors are separate tracks.
+- Page filters go in `AdminFilterBar` as a direct child of the page column, never inside a card with `overflow-hidden`. Why: it must stay fixed under the header.
+- A payment confirmation is a `wcbn_payments` row (`status: pending`, `proof_url` = path under `<user id>/payments/` in `wcbn-documents`) created by `PaymentProofDialog`; `proofState` / `canUploadProof` decide when a member may upload.
+- Finance settles invoices only through the `wcbn_confirm_payment` RPC (validate or record payment), never by updating `wcbn_invoices` directly. Why: activation and renewal dates live in the RPC.
+- Meeting buttons use `meetingLink` (`src/lib/wcbn-content.ts`), never the raw `virtual_url`.
+

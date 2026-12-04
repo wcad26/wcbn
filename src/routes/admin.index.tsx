@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   Gem,
+  GraduationCap,
   Landmark,
   Rocket,
   TrendingUp,
@@ -21,12 +22,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AdminPage } from "@/components/wcbn/admin-page";
+import { AdminFilterBar, AdminPage } from "@/components/wcbn/admin-page";
 import { MetricCard } from "@/components/wcbn/metric-card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { PeriodFilter, PeriodFilterState, isDateInPeriod } from "@/components/wcbn/period-filter";
-import { getCategoryArchetype, resolveMemberArchetype, type Category } from "@/lib/fees";
+import { getCategoryTrack, resolveMemberTrack, type Category } from "@/lib/fees";
+import { TrackFilter, type TrackFilterValue } from "@/components/wcbn/track";
 
 export const Route = createFileRoute("/admin/")({ component: AdminOverview });
 
@@ -44,7 +46,7 @@ const CATEGORY_COLORS = [
 
 function AdminOverview() {
   const [period, setPeriod] = useState<PeriodFilterState>({ preset: "12M" });
-  const [trackFilter, setTrackFilter] = useState<"all" | "entrepreneur" | "investor_mentor">("all");
+  const [trackFilter, setTrackFilter] = useState<TrackFilterValue>("all");
   const [viewMode, setViewMode] = useState<"cumulative" | "new">("cumulative");
 
   const { data, isLoading } = useQuery({
@@ -127,7 +129,7 @@ function AdminOverview() {
   const entrepreneurMembers = useMemo(() => {
     return allMembers.filter((m) => {
       const app = applicationsByMember.get(m.id);
-      return resolveMemberArchetype(m, categories, app) === "entrepreneur";
+      return resolveMemberTrack(m, categories, app) === "entrepreneur";
     });
   }, [allMembers, categories, applicationsByMember]);
 
@@ -135,8 +137,12 @@ function AdminOverview() {
   const investorMembers = useMemo(() => {
     return allMembers.filter((m) => {
       const app = applicationsByMember.get(m.id);
-      return resolveMemberArchetype(m, categories, app) === "investor_mentor";
+      return resolveMemberTrack(m, categories, app) === "investor";
     });
+  }, [allMembers, categories, applicationsByMember]);
+
+  const mentorMembers = useMemo(() => {
+    return allMembers.filter((m) => resolveMemberTrack(m, categories, applicationsByMember.get(m.id)) === "mentor");
   }, [allMembers, categories, applicationsByMember]);
 
   // 4. Total Businesses
@@ -168,14 +174,14 @@ function AdminOverview() {
   const periodEntrepreneurs = useMemo(() => {
     return filteredMembers.filter((m) => {
       const app = applicationsByMember.get(m.id);
-      return resolveMemberArchetype(m, categories, app) === "entrepreneur";
+      return resolveMemberTrack(m, categories, app) === "entrepreneur";
     }).length;
   }, [filteredMembers, categories, applicationsByMember]);
 
   const periodInvestors = useMemo(() => {
     return filteredMembers.filter((m) => {
       const app = applicationsByMember.get(m.id);
-      return resolveMemberArchetype(m, categories, app) === "investor_mentor";
+      return resolveMemberTrack(m, categories, app) === "investor";
     }).length;
   }, [filteredMembers, categories, applicationsByMember]);
 
@@ -219,8 +225,7 @@ function AdminOverview() {
     if (categories.length > 0) {
       categories.forEach((cat, idx) => {
         if (trackFilter !== "all") {
-          const arch = getCategoryArchetype(cat);
-          if (arch !== trackFilter) return;
+          if (getCategoryTrack(cat) !== trackFilter) return;
         }
         keys.push({
           key: `cat_${cat.id}`,
@@ -232,14 +237,17 @@ function AdminOverview() {
 
     // If categories are not assigned or filtered, fallback to tracks
     if (keys.length === 0) {
-      if (trackFilter === "investor_mentor") {
-        keys.push({ key: "investors", label: "Investors & Mentors", color: "#2563eb" });
+      if (trackFilter === "investor") {
+        keys.push({ key: "investors", label: "Investors", color: "#2563eb" });
+      } else if (trackFilter === "mentor") {
+        keys.push({ key: "mentors", label: "Mentors", color: "#d97706" });
       } else if (trackFilter === "entrepreneur") {
         keys.push({ key: "entrepreneurs", label: "Entrepreneurs", color: "#7c3aed" });
       } else {
         keys.push(
           { key: "entrepreneurs", label: "Entrepreneurs", color: "#7c3aed" },
-          { key: "investors", label: "Investors & Mentors", color: "#2563eb" }
+          { key: "investors", label: "Investors", color: "#2563eb" },
+          { key: "mentors", label: "Mentors", color: "#d97706" }
         );
       }
     }
@@ -265,7 +273,7 @@ function AdminOverview() {
 
         // Resolve member archetype with full hierarchy
         const app = applicationsByMember.get(m.id);
-        const memberArch = resolveMemberArchetype(m, categories, app);
+        const memberArch = resolveMemberTrack(m, categories, app);
 
         // CRITICAL FILTER: If trackFilter is selected (entrepreneur or investor_mentor)
         // and member does not match the track filter, strictly skip this member!
@@ -292,15 +300,17 @@ function AdminOverview() {
           );
           if (matchedCat && keys.some((k) => k.key === `cat_${matchedCat.id}`)) {
             row[`cat_${matchedCat.id}`] = (row[`cat_${matchedCat.id}`] || 0) + 1;
-          } else if (memberArch === "investor_mentor" && row["investors"] !== undefined) {
+          } else if (memberArch === "investor" && row["investors"] !== undefined) {
             row["investors"] = (row["investors"] || 0) + 1;
+          } else if (memberArch === "mentor" && row["mentors"] !== undefined) {
+            row["mentors"] = (row["mentors"] || 0) + 1;
           } else if (memberArch === "entrepreneur" && row["entrepreneurs"] !== undefined) {
             row["entrepreneurs"] = (row["entrepreneurs"] || 0) + 1;
           } else {
             // Track fallback: attribute to the primary category of this archetype so NO member is dropped
             const trackCatKeys = keys.filter((k) => {
               const cat = categories.find((c) => `cat_${c.id}` === k.key);
-              return cat ? getCategoryArchetype(cat) === memberArch : false;
+              return cat ? getCategoryTrack(cat) === memberArch : false;
             });
             if (trackCatKeys.length > 0) {
               row[trackCatKeys[0]!.key] = (row[trackCatKeys[0]!.key] || 0) + 1;
@@ -324,45 +334,12 @@ function AdminOverview() {
     >
       <div className="space-y-6">
         {/* Top Control Bar with Period & Track Filters */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-card">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground ml-1">Filter Track:</span>
-            <div className="flex items-center rounded-xl bg-muted/60 p-1 border border-border">
-              <button
-                type="button"
-                onClick={() => setTrackFilter("all")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                  trackFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All Tracks
-              </button>
-              <button
-                type="button"
-                onClick={() => setTrackFilter("entrepreneur")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                  trackFilter === "entrepreneur" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                🚀 Entrepreneurs
-              </button>
-              <button
-                type="button"
-                onClick={() => setTrackFilter("investor_mentor")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                  trackFilter === "investor_mentor" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                💎 Investors & Mentors
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground">Period:</span>
+        <AdminFilterBar>
+          <TrackFilter value={trackFilter} onChange={setTrackFilter} />
+          <div className="ml-auto">
             <PeriodFilter value={period} onChange={setPeriod} />
           </div>
-        </div>
+        </AdminFilterBar>
 
         {/* High-priority Action Alerts Strip (Compact & Unobtrusive) */}
         {pendingPayments.length > 0 && (
@@ -373,23 +350,23 @@ function AdminOverview() {
               </div>
               <div>
                 <h4 className="text-xs font-bold">
-                  {pendingPayments.length} Bank Transfer Slip{pendingPayments.length > 1 ? "s" : ""} Pending
+                  {pendingPayments.length} payment{pendingPayments.length > 1 ? "s" : ""} to verify
                 </h4>
                 <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
-                  Payment proofs awaiting verification to induct members.
+                  Members sent payment confirmations that finance has not validated yet.
                 </p>
               </div>
             </div>
             <Link to="/admin/contributions">
               <Button size="sm" variant="outline" className="h-7 text-xs border-amber-500/40 bg-card hover:bg-amber-500/20">
-                Verify Slips
+                Open Finance
               </Button>
             </Link>
           </div>
         )}
 
         {/* The Exact 4 Required KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {/* Card 1: Total Members */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card hover:border-primary/40 transition-colors">
             <div className="flex items-center justify-between">
@@ -436,7 +413,7 @@ function AdminOverview() {
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card hover:border-primary/40 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Total Investors / Mentors
+                Total Investors
               </span>
               <div className="grid size-9 place-items-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                 <Gem className="size-5" />
@@ -448,6 +425,27 @@ function AdminOverview() {
             <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="font-semibold text-blue-600 dark:text-blue-400">
                 {totalMembersCount > 0 ? Math.round((investorMembers.length / totalMembersCount) * 100) : 0}%
+              </span>
+              <span>of total network membership</span>
+            </div>
+          </div>
+
+          {/* Mentors */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-card hover:border-primary/40 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Total Mentors
+              </span>
+              <div className="grid size-9 place-items-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <GraduationCap className="size-5" />
+              </div>
+            </div>
+            <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+              {mentorMembers.length}
+            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="font-semibold text-amber-600 dark:text-amber-400">
+                {totalMembersCount > 0 ? Math.round((mentorMembers.length / totalMembersCount) * 100) : 0}%
               </span>
               <span>of total network membership</span>
             </div>

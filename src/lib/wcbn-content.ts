@@ -63,3 +63,16 @@ export const EVENT_FIELDS =
 
 export const POST_FIELDS =
   "id, post_type, title, slug, summary, body, image_url, tags, is_pinned, audience, status, published_at, created_at, updated_at";
+
+/** The address a "Connect to Meeting" button opens: a web link only, with https:// added when the scheme was left out. */
+export function meetingLink(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(candidate);
+    return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".") ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}

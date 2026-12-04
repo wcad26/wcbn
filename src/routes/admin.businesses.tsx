@@ -23,7 +23,9 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminPage } from "@/components/wcbn/admin-page";
+import { AdminFilterBar, AdminPage } from "@/components/wcbn/admin-page";
+import { TrackBadge, TrackFilter, type TrackFilterValue } from "@/components/wcbn/track";
+import { resolveMemberTrack, type MembershipTrack } from "@/lib/fees";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +63,8 @@ export interface ValidatedVenture {
   websiteUrl: string | null;
   registrationNumber: string | null;
   listingType: "business" | "professional";
+  /** Track of the member who owns the venture. */
+  ownerTrack: MembershipTrack;
   isActive: boolean;
   isFeatured: boolean;
   riskLevel: string;
@@ -80,7 +84,7 @@ function AdminVenturesPage() {
   // Search & Filter State
   const [search, setSearch] = useState("");
   const [sectorFilter, setSectorFilter] = useState("all");
-  const [trackFilter, setTrackFilter] = useState<"all" | "business" | "professional">("all");
+  const [trackFilter, setTrackFilter] = useState<TrackFilterValue>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "featured">("all");
   const [period, setPeriod] = useState<PeriodFilterState>({ preset: "all" });
 
@@ -110,7 +114,7 @@ function AdminVenturesPage() {
           .select(`
             *,
             wcbn_members (
-              id, status, member_type, category,
+              id, status, member_type, category, category_id, wcbn_membership_categories (applicant_type, code, name),
               profiles (first_name, last_name, email, phone, avatar_url, address),
               members (member_id, status)
             )
@@ -121,7 +125,7 @@ function AdminVenturesPage() {
           .select(`
             id, status, current_stage, applicant_type, applicant_data, submitted_at, decided_at, created_at, wcbn_member_id,
             wcbn_members (
-              id, status, member_type, category,
+              id, status, member_type, category, category_id, wcbn_membership_categories (applicant_type, code, name),
               profiles (first_name, last_name, email, phone, avatar_url, address),
               members (member_id, status)
             )
@@ -165,6 +169,7 @@ function AdminVenturesPage() {
           websiteUrl: b.website_url || null,
           registrationNumber: b.registration_number || null,
           listingType: b.listing_type === "professional" ? "professional" : "business",
+          ownerTrack: resolveMemberTrack(m ?? {}),
           isActive: Boolean(b.is_active),
           isFeatured: Boolean(b.is_featured),
           riskLevel: b.risk_level || "low",
@@ -230,6 +235,7 @@ function AdminVenturesPage() {
             websiteUrl: (answers["website_url"] as string | undefined) || null,
             registrationNumber: (answers["registration_number"] as string | undefined) || null,
             listingType: app.applicant_type === "professional" ? "professional" : "business",
+            ownerTrack: resolveMemberTrack(m ?? {}, undefined, app),
             isActive: true, // Validated applications are approved
             isFeatured: false,
             riskLevel: "low",
@@ -449,8 +455,7 @@ function AdminVenturesPage() {
       }
 
       // Track filter
-      if (trackFilter === "business" && v.listingType !== "business") return false;
-      if (trackFilter === "professional" && v.listingType !== "professional") return false;
+      if (trackFilter !== "all" && v.ownerTrack !== trackFilter) return false;
 
       // Status filter
       if (statusFilter === "active" && !v.isActive) return false;
@@ -874,6 +879,67 @@ function AdminVenturesPage() {
       description="The official network directory of validated Christian commercial enterprises and strategic firms inducted through the WCBN application process."
     >
       <div className="space-y-6">
+        <AdminFilterBar>
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Search input */}
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by business name, founder, sector..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              {/* Period Filter */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">Period:</span>
+                <PeriodFilter value={period} onChange={setPeriod} />
+              </div>
+            </div>
+
+            {/* Filter Pills and Sector Selectors */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Track Selector */}
+                <TrackFilter value={trackFilter} onChange={setTrackFilter} allLabel="All owners" />
+
+                {/* Sector Selector */}
+                <select
+                  value={sectorFilter}
+                  onChange={(e) => setSectorFilter(e.target.value)}
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+                >
+                  <option value="all">All Sectors ({distinctSectors.length})</option>
+                  {distinctSectors.map((sec) => (
+                    <option key={sec} value={sec}>
+                      {sec}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Directory Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as any)}
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+                >
+                  <option value="all">All Directory Statuses</option>
+                  <option value="active">Active Only</option>
+                  <option value="featured">Featured Spotlight Only</option>
+                  <option value="inactive">Hidden / Inactive</option>
+                </select>
+              </div>
+
+              <span className="text-xs text-muted-foreground">
+                Showing <strong>{filteredVentures.length}</strong> of {ventures.length} validated ventures
+              </span>
+            </div>
+          </div>
+        </AdminFilterBar>
+
         {/* KPI Summary Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
@@ -916,93 +982,6 @@ function AdminVenturesPage() {
         {/* Master Table Section */}
         <div className="rounded-3xl border border-border bg-card shadow-card overflow-hidden">
           {/* Filter Bar */}
-          <div className="p-5 border-b border-border space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Search input */}
-              <div className="relative w-full sm:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by business name, founder, sector..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-9 text-xs"
-                />
-              </div>
-
-              {/* Period Filter */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Period:</span>
-                <PeriodFilter value={period} onChange={setPeriod} />
-              </div>
-            </div>
-
-            {/* Filter Pills and Sector Selectors */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Track Selector */}
-                <div className="flex items-center rounded-xl bg-muted/60 p-1 border border-border text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("all")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    All Ventures
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("business")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "business" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    🚀 Commercial
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("professional")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "professional" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    💎 Strategic Firms
-                  </button>
-                </div>
-
-                {/* Sector Selector */}
-                <select
-                  value={sectorFilter}
-                  onChange={(e) => setSectorFilter(e.target.value)}
-                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
-                >
-                  <option value="all">All Sectors ({distinctSectors.length})</option>
-                  {distinctSectors.map((sec) => (
-                    <option key={sec} value={sec}>
-                      {sec}
-                    </option>
-                  ))}
-                </select>
-
-                {/* Directory Status Filter */}
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
-                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
-                >
-                  <option value="all">All Directory Statuses</option>
-                  <option value="active">Active Only</option>
-                  <option value="featured">Featured Spotlight Only</option>
-                  <option value="inactive">Hidden / Inactive</option>
-                </select>
-              </div>
-
-              <span className="text-xs text-muted-foreground">
-                Showing <strong>{filteredVentures.length}</strong> of {ventures.length} validated ventures
-              </span>
-            </div>
-          </div>
-
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -1061,6 +1040,7 @@ function AdminVenturesPage() {
                       {/* Founder / Principal */}
                       <td className="p-4">
                         <div className="font-semibold text-foreground text-xs leading-tight">{v.ownerName}</div>
+                        <TrackBadge track={v.ownerTrack} className="mt-1" />
                         <div className="text-[11px] text-muted-foreground">{v.ownerEmail}</div>
                         <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
                           {v.wcaMemberId}

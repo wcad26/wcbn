@@ -24,3 +24,16 @@ export function MemberPage({ title, description, action, children }: { title: st
     </div>
   );
 }
+
+/**
+ * Filter bar that stays under the portal header while the page scrolls beneath it.
+ * It spans the full content width and is opaque, so nothing shows through or beside it.
+ * Place it as a direct child of the page's main column (never inside a card that clips its content).
+ */
+export function AdminFilterBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky top-14 z-20 -mx-4 -mt-6 border-b border-border bg-background px-4 py-3 sm:top-16 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}

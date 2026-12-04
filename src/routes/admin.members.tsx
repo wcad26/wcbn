@@ -24,7 +24,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminPage } from "@/components/wcbn/admin-page";
+import { AdminFilterBar, AdminPage } from "@/components/wcbn/admin-page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { PeriodFilter, PeriodFilterState, isDateInPeriod } from "@/components/wcbn/period-filter";
 import { unregisterWcbnMembers } from "@/lib/payments.functions";
-import { getCategoryArchetype, resolveMemberArchetype, type Category } from "@/lib/fees";
+import { getCategoryArchetype, resolveMemberTrack, TRACK_LABELS, type Category } from "@/lib/fees";
+import { TrackBadge, TrackFilter, type TrackFilterValue } from "@/components/wcbn/track";
 
 function MembersErrorComponent({ error, reset }: ErrorComponentProps) {
   const message = error instanceof Error ? error.message : undefined;
@@ -117,7 +118,7 @@ function MembersPage() {
 
   // Search & Filters
   const [search, setSearch] = useState("");
-  const [trackFilter, setTrackFilter] = useState<"all" | "business" | "professional">("all");
+  const [trackFilter, setTrackFilter] = useState<TrackFilterValue>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [period, setPeriod] = useState<PeriodFilterState>({ preset: "all" });
 
@@ -278,9 +279,7 @@ function MembersPage() {
   const filteredMembers = useMemo(() => {
     return members.filter((m) => {
       // Track filter
-      const isInvestor = resolveMemberArchetype(m, categories, m.wcbn_applications?.[0]) === "investor_mentor";
-      if (trackFilter === "business" && isInvestor) return false;
-      if (trackFilter === "professional" && !isInvestor) return false;
+      if (trackFilter !== "all" && resolveMemberTrack(m, categories, m.wcbn_applications?.[0]) !== trackFilter) return false;
 
       // Status filter
       if (statusFilter !== "all" && m.status !== statusFilter) return false;
@@ -350,6 +349,65 @@ function MembersPage() {
       description="The official WCBN roster of inducted and active members across Entrepreneur and Investor/Mentor categories."
     >
       <div className="space-y-6">
+        <AdminFilterBar>
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Search input */}
+              <div className="relative w-full sm:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name, email, phone, WCA ID..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              {/* Period Filter */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">Period:</span>
+                <PeriodFilter value={period} onChange={setPeriod} />
+              </div>
+            </div>
+
+            {/* Track, Status Selectors, and Test Reset */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <TrackFilter value={trackFilter} onChange={setTrackFilter} allLabel="All members" />
+
+                {/* Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="active">Active Only</option>
+                  <option value="prospect">Prospect / Applicant</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground mr-2">
+                  Showing <strong>{filteredMembers.length}</strong> of {members.length}
+                </span>
+
+                {/* Test utility: Reset registrations */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setResetAllOpen(true)}
+                  className="h-8 text-[11px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1"
+                >
+                  <RotateCcw className="size-3" /> Reset Test Registrations
+                </Button>
+              </div>
+            </div>
+          </div>
+        </AdminFilterBar>
+
         {/* KPI Summary Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
@@ -392,91 +450,6 @@ function MembersPage() {
         {/* Master Members Table Section */}
         <div className="rounded-3xl border border-border bg-card shadow-card overflow-hidden">
           {/* Controls & Filter Bar */}
-          <div className="p-5 border-b border-border space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Search input */}
-              <div className="relative w-full sm:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by name, email, phone, WCA ID..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-9 text-xs"
-                />
-              </div>
-
-              {/* Period Filter */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Period:</span>
-                <PeriodFilter value={period} onChange={setPeriod} />
-              </div>
-            </div>
-
-            {/* Track, Status Selectors, and Test Reset */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center rounded-xl bg-muted/60 p-1 border border-border text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("all")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    All Members
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("business")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "business" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    🚀 Entrepreneurs
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrackFilter("professional")}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-all ${
-                      trackFilter === "professional" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    💎 Investors & Mentors
-                  </button>
-                </div>
-
-                {/* Status Filter */}
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="active">Active Only</option>
-                  <option value="prospect">Prospect / Applicant</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="suspended">Suspended</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground mr-2">
-                  Showing <strong>{filteredMembers.length}</strong> of {members.length}
-                </span>
-
-                {/* Test utility: Reset registrations */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setResetAllOpen(true)}
-                  className="h-8 text-[11px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1"
-                >
-                  <RotateCcw className="size-3" /> Reset Test Registrations
-                </Button>
-              </div>
-            </div>
-          </div>
-
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -507,7 +480,8 @@ function MembersPage() {
                   filteredMembers.map((m) => {
                     const p = m.profiles;
                     const fullName = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.email || "Member";
-                    const isInvestor = resolveMemberArchetype(m, categories, m.wcbn_applications?.[0]) === "investor_mentor";
+                    const track = resolveMemberTrack(m, categories, m.wcbn_applications?.[0]);
+                    const isInvestor = track !== "entrepreneur";
                     const appData = (m.wcbn_applications?.[0]?.applicant_data ?? {}) as Record<string, any>;
                     const enterpriseName = (appData["business_name"] as string | undefined) || (appData["organization"] as string | undefined) || null;
                     const enterpriseSector = (appData["sector"] as string | undefined) || (appData["preferred_sectors"] as string | undefined) || null;
@@ -547,15 +521,7 @@ function MembersPage() {
                         {/* Combined Category & Track Column */}
                         <td className="p-4">
                           <div className="text-xs font-semibold text-foreground">{catName}</div>
-                          <span
-                            className={`inline-block mt-0.5 text-[10px] font-medium px-2 py-0.5 rounded ${
-                              isInvestor
-                                ? "text-purple-600 bg-purple-500/10"
-                                : "text-primary bg-primary/10"
-                            }`}
-                          >
-                            {isInvestor ? "💎 Investor & Mentor" : "🚀 Entrepreneur"}
-                          </span>
+                          <TrackBadge track={track} className="mt-1" />
                         </td>
 
                         {/* Status Column as Entry (Read-only Badge) */}
@@ -699,7 +665,7 @@ function MembersPage() {
                   {viewingMember.category || viewingMember.wcbn_membership_categories?.name || "General Member"}
                 </p>
                 <Badge variant="outline" className="text-[10px]">
-                  {viewingMember.member_type === "professional" ? "💎 Investor & Mentor Track" : "🚀 Entrepreneur Track"}
+                  {TRACK_LABELS[resolveMemberTrack(viewingMember, categories, viewingMember.wcbn_applications?.[0])]}
                 </Badge>
               </div>
             </div>
@@ -735,7 +701,7 @@ function MembersPage() {
                   className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs"
                 >
                   <option value="business">🚀 Entrepreneur Track</option>
-                  <option value="professional">💎 Investor & Mentor Track</option>
+                  <option value="professional">💎 Investor / 🎓 Mentor Track (set by category)</option>
                 </select>
               </div>
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { CalendarDays, MapPin, Pencil, Plus, Trash2, Users, Video } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminPage } from "@/components/wcbn/admin-page";
@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Field, Native } from "@/components/wcbn/form-field";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify, useIdentity } from "@/lib/wcbn";
-import { AUDIENCES, EVENT_CATEGORIES, EVENT_FIELDS, EVENT_STATUSES, eventDate, eventPlace, uploadCover, type WcbnEvent } from "@/lib/wcbn-content";
+import { AUDIENCES, EVENT_CATEGORIES, EVENT_FIELDS, EVENT_STATUSES, eventDate, eventPlace, meetingLink, uploadCover, type WcbnEvent } from "@/lib/wcbn-content";
 
 export const Route = createFileRoute("/admin/events")({ component: AdminEvents });
 
@@ -86,7 +86,7 @@ function AdminEvents() {
         status: form.status,
         image_url: form.image_url || null,
         event_format: form.event_format || "hybrid",
-        virtual_url: form.virtual_url || null,
+        virtual_url: meetingLink(form.virtual_url),
         meeting_id: form.meeting_id || null,
         meeting_passcode: form.meeting_passcode || null,
       };
@@ -136,6 +136,11 @@ function AdminEvents() {
                   <td className="p-4 text-muted-foreground">
                     <span className="flex items-center gap-2"><CalendarDays className="size-3.5" />{eventDate(e)}</span>
                     <span className="mt-1 flex items-center gap-2"><MapPin className="size-3.5" />{eventPlace(e)}</span>
+                    {meetingLink(e.virtual_url) && (
+                      <a href={meetingLink(e.virtual_url)!} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-2 font-medium text-primary hover:underline">
+                        <Video className="size-3.5" />Webinar link
+                      </a>
+                    )}
                   </td>
                   <td className="p-4">{e.audience === "public" ? "Public & members" : "Members only"}</td>
                   <td className="p-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${e.status === "published" ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : e.status === "cancelled" ? "bg-destructive/10 text-destructive" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}>{e.status}</span></td>
@@ -192,33 +197,46 @@ function EventDialog({ initial, onSubmit, saving, editing }: { initial: Form; on
             value={form.event_format}
             onChange={(v) => set("event_format", v)}
             options={[
-              ["online", "Online / Virtual Session"],
-              ["in_person", "In-Person Only"],
-              ["hybrid", "Hybrid (Online & In-Person)"],
+              ["online", "Online webinar"],
+              ["in_person", "In-person only"],
+              ["hybrid", "Hybrid (venue + webinar)"],
             ]}
           />
         </Field>
-        <Field label="Virtual Meeting URL (Zoom/Meet/Teams)">
-          <Input
-            value={form.virtual_url}
-            onChange={(e) => set("virtual_url", e.target.value)}
-            placeholder="https://meet.google.com/... or https://zoom.us/j/..."
-          />
-        </Field>
-        <Field label="Meeting ID (optional)">
-          <Input
-            value={form.meeting_id}
-            onChange={(e) => set("meeting_id", e.target.value)}
-            placeholder="e.g. 849 2039 1029"
-          />
-        </Field>
-        <Field label="Meeting Passcode (optional)">
-          <Input
-            value={form.meeting_passcode}
-            onChange={(e) => set("meeting_passcode", e.target.value)}
-            placeholder="e.g. WCBN2026"
-          />
-        </Field>
+        {form.event_format !== "in_person" && (
+          <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 md:col-span-2">
+            <Field label="Webinar / online meeting link">
+              <div className="flex gap-2">
+                <Input
+                  type="url"
+                  inputMode="url"
+                  value={form.virtual_url}
+                  onChange={(e) => set("virtual_url", e.target.value)}
+                  placeholder="https://zoom.us/j/… or https://meet.google.com/…"
+                />
+                {meetingLink(form.virtual_url) && (
+                  <Button asChild type="button" variant="outline" className="shrink-0">
+                    <a href={meetingLink(form.virtual_url)!} target="_blank" rel="noreferrer"><Video className="size-4" />Test link</a>
+                  </Button>
+                )}
+              </div>
+            </Field>
+            <p className="text-xs text-muted-foreground">
+              Paste the Zoom, Google Meet, Microsoft Teams or YouTube Live link. Members see a "Connect to Meeting" button that opens it.
+            </p>
+            {form.virtual_url.trim() && !meetingLink(form.virtual_url) && (
+              <p role="alert" className="text-xs font-medium text-destructive">This does not look like a web link.</p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Meeting ID (optional)">
+                <Input value={form.meeting_id} onChange={(e) => set("meeting_id", e.target.value)} placeholder="e.g. 849 2039 1029" />
+              </Field>
+              <Field label="Meeting passcode (optional)">
+                <Input value={form.meeting_passcode} onChange={(e) => set("meeting_passcode", e.target.value)} placeholder="e.g. WCBN2026" />
+              </Field>
+            </div>
+          </div>
+        )}
         <Field label="Venue"><Input value={form.venue_name} onChange={(e) => set("venue_name", e.target.value)} placeholder="Physical hall or virtual room" /></Field>
         <Field label="Address"><Input value={form.address} onChange={(e) => set("address", e.target.value)} /></Field>
         <Field label="City"><Input value={form.city} onChange={(e) => set("city", e.target.value)} /></Field>
@@ -238,7 +256,7 @@ function EventDialog({ initial, onSubmit, saving, editing }: { initial: Form; on
         <label className="flex items-center gap-3 text-sm"><Switch checked={form.requires_registration} onCheckedChange={(v) => set("requires_registration", v)} />Members must register</label>
         <label className="flex items-center gap-3 text-sm"><Switch checked={form.is_featured} onCheckedChange={(v) => set("is_featured", v)} />Feature this event</label>
       </div>
-      <Button className="mt-4 w-full" disabled={saving || uploading} onClick={() => onSubmit(form)}>{saving ? "Saving…" : editing ? "Save changes" : "Create event"}</Button>
+      <Button className="mt-4 w-full" disabled={saving || uploading || (form.event_format !== "in_person" && !!form.virtual_url.trim() && !meetingLink(form.virtual_url))} onClick={() => onSubmit(form)}>{saving ? "Saving…" : editing ? "Save changes" : "Create event"}</Button>
     </DialogContent>
   );
 }
