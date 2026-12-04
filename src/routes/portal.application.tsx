@@ -917,14 +917,51 @@ function ApplicationPage() {
               }
             />
 
-            <section className="rounded-3xl border border-border bg-card p-6 shadow-card">
+            <section className="rounded-3xl border border-border bg-card p-4 shadow-card sm:p-6">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {(data?.invoices?.length ?? 0) > 1 ? "Instalment Schedule" : "Payment Confirmation"}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 After paying, upload your payment confirmation against the instalment so finance can validate it.
               </p>
-              <div className="mt-3 overflow-x-auto">
+              <ul className="mt-4 space-y-3 sm:hidden">
+                {data?.invoices?.map((inv) => {
+                  const state = proofState(inv, inv.wcbn_payments);
+                  const declinedNote = state === "declined" ? [...(inv.wcbn_payments ?? [])].sort((x, y) => y.created_at.localeCompare(x.created_at))[0]?.notes : null;
+                  return (
+                    <li key={inv.id} className="rounded-2xl border border-border bg-background p-4">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-muted-foreground">
+                            Instalment {inv.installment_number} of {inv.installments_total}
+                          </p>
+                          <p className="mt-0.5 text-lg font-bold text-foreground">{money(Number(inv.amount), inv.currency_code)}</p>
+                          <p className="text-xs text-muted-foreground">Due {inv.due_date}</p>
+                        </div>
+                        <div className="shrink-0">
+                          {state === "open" ? (
+                            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize text-muted-foreground">{inv.status}</span>
+                          ) : (
+                            <ProofStateBadge state={state} />
+                          )}
+                        </div>
+                      </div>
+                      {declinedNote && <p className="mt-2 text-xs text-muted-foreground">{declinedNote}</p>}
+                      {canUploadProof(state) ? (
+                        <Button size="sm" variant="outline" className="mt-3 w-full rounded-xl" onClick={() => setProofInvoice(inv)}>
+                          <FileUp className="size-3.5" />
+                          {state === "declined" ? "Upload confirmation again" : "Upload payment confirmation"}
+                        </Button>
+                      ) : (
+                        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                          {state === "paid" ? "Payment validated" : "Confirmation sent to finance"}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="mt-3 hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[34rem] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs text-muted-foreground">
